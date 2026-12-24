@@ -4,3 +4,4 @@ release/
 assets-src/
 .shots/
 *.log
+__pycache__/

@@ -1,0 +1,38 @@
+{
+ "boss": {
+  "sec": 51.2,
+  "hot": false
+ },
+ "home": {
+  "sec": 78.72,
+  "hot": false
+ },
+ "region0": {
+  "sec": 60.952381,
+  "hot": true
+ },
+ "region1": {
+  "sec": 66.206897,
+  "hot": true
+ },
+ "region2": {
+  "sec": 47.213115,
+  "hot": true
+ },
+ "region3": {
+  "sec": 82.56,
+  "hot": true
+ },
+ "region4": {
+  "sec": 61.090909,
+  "hot": true
+ },
+ "region5": {
+  "sec": 56.470588,
+  "hot": true
+ },
+ "story": {
+  "sec": 50.88,
+  "hot": false
+ }
+}

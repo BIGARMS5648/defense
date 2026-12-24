@@ -29,7 +29,8 @@
 
 ## 소리
 
-`public/assets/sfx`와 `public/assets/music`의 출처는 해당 폴더를 만드는 `tools/audio`에 적습니다.
+`public/assets/audio`의 파일은 모두 `tools/audio`(악보와 다듬기 과정)가 만들어 냅니다. 다시 만들려면 `python3 tools/audio/music.py`, `python3 tools/audio/sfx.py`를 돌립니다.
 
 - 효과음 원본(모두 rubberduck, CC0 1.0): [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx), [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx)
+- 효과음 가운데 가락이 있는 것은 음악과 같은 방법으로 연주했고, 바람 소리와 전기 소리 등은 파형을 직접 만들었습니다.
 - 음악: 이 게임을 위해 새로 작곡해 악보(MIDI)로 만들고 FluidR3 GM 사운드폰트(Frank Wen, MIT)로 연주했습니다.
