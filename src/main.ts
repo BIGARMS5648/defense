@@ -5,6 +5,8 @@ import '@fontsource/gowun-dodum/latin.css';
 import './ui/style.css';
 import { App } from './app';
 import { h, t } from './ui/dom';
+import { model, portrait } from './ui/icons';
+import { relicDef } from './ui/parts';
 import { openTitle } from './ui/screens/flow';
 import { Hub } from './view/hub';
 import { loadPack } from './view/pack';
@@ -14,4 +16,6 @@ try {
   const app = new App(document.getElementById('gl') as HTMLCanvasElement, ui); if (import.meta.env.DEV) (globalThis as unknown as { app: App }).app = app;
   await Promise.all([loadPack('./pack/', p => { bar.style.transform = `scaleX(${p * 0.9})`; }), app.audio.load(), document.fonts.load('20px Jua', '와르르A1'), document.fonts.load('20px "Gowun Dodum"', '가A1')]); bar.style.transform = 'scaleX(1)';
   app.hub = new Hub(app.save.settings.quality); app.resize(); boot.remove(); openTitle(app); app.start();
+  // Queue every portrait the player already owns, so menus open with pictures in place.
+  for (const [id, p] of Object.entries(app.save.pets)) portrait(id, p.evo); for (const r of app.save.relics) model(relicDef(r).model);
 } catch (e) { fail(e); }

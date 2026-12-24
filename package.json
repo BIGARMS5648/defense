@@ -1,10 +1,7 @@
 {
   "name": "bremen-tumble",
   "version": "0.9.0",
-  "description": "와르르 브레멘 — stack-the-animals defense game",
-  "directories": {
-    "doc": "docs"
-  },
+  "description": "와르르 브레멘 / Bremen Tumble: a defense game about stacking animals",
   "scripts": {
     "dev": "vite",
     "build": "tsc -p . && vite build",
@@ -12,7 +9,14 @@
     "assets": "node tools/assets/fetch.mjs && node tools/assets/build.mjs",
     "tune": "tsx tools/balance/tune.ts stage",
     "tune:hard": "tsx tools/balance/tune.ts hard",
-    "tune:league": "tsx tools/balance/tune.ts league"
+    "tune:league": "tsx tools/balance/tune.ts league",
+    "desktop": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win dir",
+    "dist:linux": "npm run build && electron-builder --linux dir",
+    "dist:mac": "npm run build && electron-builder --mac dir",
+    "play:campaign": "node tools/play/campaign.mjs",
+    "play:tour": "node tools/play/tour.mjs",
+    "play:desktop": "node tools/play/desktop.mjs"
   },
   "repository": {
     "type": "git",
@@ -25,7 +29,7 @@
   },
   "homepage": "https://github.com/BIGARMS5648/defense#readme",
   "dependencies": {
-    "three": "^0.188.0"
+    "steamworks.js": "^0.4.0"
   },
   "devDependencies": {
     "@fontsource/gowun-dodum": "^5.3.1",
@@ -35,12 +39,17 @@
     "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "sharp": "^0.35.6",
+    "three": "^0.188.0",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "main": "desktop/main.cjs",
+  "productName": "Bremen Tumble"
 }

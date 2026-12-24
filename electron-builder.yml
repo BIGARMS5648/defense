@@ -1,0 +1,12 @@
+# Produces plain folders: SteamPipe uploads folders, so no installer is needed.
+appId: com.brementumble.game
+productName: Bremen Tumble
+directories: { output: release }
+files: [dist/**, desktop/**, package.json, "!**/*.map"]
+asar: true
+asarUnpack: ["node_modules/steamworks.js/dist/**"]
+npmRebuild: false
+electronLanguages: [en-US, ko]
+win: { target: dir, executableName: BremenTumble, icon: desktop/icon.png, signExecutable: false }
+linux: { target: dir, executableName: bremen-tumble, icon: desktop/icon.png, category: Game }
+mac: { target: dir, icon: desktop/icon.png, category: public.app-category.strategy-games }

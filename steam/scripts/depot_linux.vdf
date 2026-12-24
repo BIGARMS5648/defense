@@ -1,0 +1,11 @@
+"DepotBuild"
+{
+    "DepotID" "1002"
+    "FileMapping"
+    {
+        "LocalPath" "linux-unpacked/*"
+        "DepotPath" "."
+        "recursive" "1"
+    }
+    "FileExclusion" "*.pdb"
+}
