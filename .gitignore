@@ -1,8 +1,0 @@
-node_modules/
-dist/
-release/
-.DS_Store
-*.log
-/assets-src/
-/tmp/
-steam/store/_icon.png
