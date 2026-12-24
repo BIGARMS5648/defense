@@ -5,3 +5,4 @@ assets-src/
 .shots/
 *.log
 __pycache__/
+steam-output/

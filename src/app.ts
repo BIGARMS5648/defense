@@ -8,7 +8,7 @@ import { migrate, newSave, type Save, type Suspended } from './meta/save';
 import { platform } from './platform';
 import type { BattleConf } from './sim/battle';
 import { Battle } from './sim/battle';
-import { T, face, h, toast } from './ui/dom';
+import { T, face, h, clearToasts, toast } from './ui/dom';
 import { back, move, Pad, press, type PadKey } from './ui/nav';
 import { closeAll, confirmBox, modals, topModal } from './ui/modal';
 import { BattleScreen, type BattleOpts } from './ui/battle';
@@ -32,7 +32,7 @@ export class App {
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.screen instanceof BattleScreen) { this.screen.keep(); if (this.save.settings.autoPause) this.screen.pause(true); } this.persist(true); audio.duck(true); } else audio.duck(this.screen instanceof BattleScreen && this.screen.paused); });
     addEventListener('pagehide', () => { if (this.screen instanceof BattleScreen) this.screen.keep(); this.persist(true); });
   }
-  async boot(): Promise<void> { let t: string | null = null; try { t = await platform.store.load(); } catch { /* 처음 하는 것으로 본다 */ } this.hasSave = !!t; try { this.save = t ? migrate(JSON.parse(t)) : newSave(platform.lang()); } catch { this.save = newSave(platform.lang()); } this.apply(); this.resize(); await this.store.ready([...this.g.world.models(0), 'king', 'fortune', ...this.save.decks[this.save.deck].map((d) => MODEL[d] ?? d)]); this.title(); requestAnimationFrame((x) => this.loop(x)); }
+  async boot(): Promise<void> { let t: string | null = null; try { t = await platform.store.load(); } catch { /* 처음 하는 것으로 본다 */ } this.hasSave = !!t; try { this.save = t ? migrate(JSON.parse(t)) : newSave(platform.lang()); } catch { this.save = newSave(platform.lang()); } for (const id of this.save.ach) platform.achieve(id); this.apply(); this.resize(); await this.store.ready([...this.g.world.models(0), 'king', 'fortune', ...this.save.decks[this.save.deck].map((d) => MODEL[d] ?? d)]); this.title(); requestAnimationFrame((x) => this.loop(x)); }
   get returning(): boolean { return this.hasSave; }
   apply(): void { const s = this.save.settings; setLang(s.lang); document.documentElement.lang = s.lang; audio.setVolume(s.music, s.sfx); this.g.shakeScale = s.shake; this.view.numbers = s.numbers; this.view.flashK = s.flash ? 1 : 0.25; if (this.g.quality !== s.quality) { this.g.quality = s.quality; this.resize(); } }
   resize(): void {
@@ -40,7 +40,7 @@ export class App {
   }
   private loop(t: number): void { requestAnimationFrame((x) => this.loop(x)); const dt = Math.min(0.1, (t - this.lastT) / 1000 || 0.016); this.lastT = t; this.fps += (1 / Math.max(0.001, dt) - this.fps) * 0.05; this.pad.poll(t); this.tick(dt); }
   tick(dt: number): void { this.g.update(dt); this.g.begin(); this.screen?.frame(dt); this.g.render(); }
-  show(s: Screen): void { this.screen?.leave?.(); closeAll(); this.screen = s; this.ui.replaceChildren(s.root); s.root.classList.add('layer'); this.g.shot = null; s.resize?.(); this.g.cut(); }
+  show(s: Screen): void { this.screen?.leave?.(); closeAll(); if (this.screen instanceof BattleScreen) clearToasts(); this.screen = s; this.ui.replaceChildren(s.root); s.root.classList.add('layer'); this.g.shot = null; s.resize?.(); this.g.cut(); }
   /** 저장은 겹치지 않게 하나씩 쓴다. */
   persist(now = false): void { this.dirty = true; if (this.writing && !now) return; this.writing = true; this.dirty = false; void platform.store.save(JSON.stringify(this.save)).catch(() => toast(T('저장하지 못했다. 저장 공간을 확인한다.', 'Could not save. Check your disk space.'), 4000)).finally(() => { this.writing = false; if (this.dirty) this.persist(); }); }
 

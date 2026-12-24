@@ -1,0 +1,31 @@
+// Steam 업로드 스크립트. 1000, 1001, 1002를 파트너 사이트에서 받은 앱과 디포 번호로 바꾼다.
+// 처음에는 Preview를 1로 두고 시험한 뒤 0으로 바꾼다. default 가지에는 스크립트로 올릴 수 없다.
+"AppBuild"
+{
+    "AppID"       "1000"
+    "Desc"        "Fate Fixers 0.1.0"
+    "Preview"     "1"
+    "ContentRoot" "../release/"
+    "BuildOutput" "../steam-output/"
+    "Depots"
+    {
+        "1001"
+        {
+            "FileMapping"
+            {
+                "LocalPath" "w/win-unpacked/*"
+                "DepotPath" "."
+                "Recursive" "1"
+            }
+        }
+        "1002"
+        {
+            "FileMapping"
+            {
+                "LocalPath" "linux-unpacked/*"
+                "DepotPath" "."
+                "Recursive" "1"
+            }
+        }
+    }
+}

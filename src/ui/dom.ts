@@ -32,4 +32,6 @@ export function tip(e: HTMLElement, f: () => Kid): void {
 addEventListener('pointerdown', (p) => { if (tipFor && !tipFor.contains(p.target as Node)) hideTip(); }, true);
 
 /** 색종이처럼 위에 떠서 저절로 사라지는 알림 */
+/** 화면이 바뀌면 앞 화면의 안내를 걷는다. */
+export const clearToasts = (): void => { document.querySelector('.toasts')?.replaceChildren(); };
 export function toast(kid: Kid, ms = 2600, c = ''): void { let box = document.querySelector('.toasts'); if (!box) document.body.append((box = h('div.toasts', { role: 'status' }))); const e = h(`div.toast${c ? `.${c}` : ''}`, null, kid); box.append(e); while (box.children.length > 4) box.firstElementChild!.remove(); setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 260); }, ms); }
