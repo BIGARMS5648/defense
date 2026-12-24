@@ -8,6 +8,7 @@ import { levelMul, type Battle } from '../sim/battle';
 import { Rng, hash } from '../sim/rng';
 import type { BattleConfig, Goal, L10n, ModSource } from '../sim/types';
 import type { Save } from './save';
+import dailyPower from '../data/daily.json';
 
 export type NodeKind = 'battle' | 'elite' | 'event' | 'shop' | 'rest' | 'boss';
 export interface TourNode { id: number; row: number; col: number; kind: NodeKind; next: number[]; region: number }
@@ -112,10 +113,13 @@ export function settleTour(s: Save): { coins: number; scores: number; notes: num
 
 // ───────── daily show and endless ─────────
 export const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);
-export function dailyConfig(day: string): BattleConfig & { mutators: string[] } {
-  const r = new Rng(hash('daily', day)), region = 1 + r.int(8), lanes = 2 + r.int(2), foes = r.shuffle(FOES_OF(region)).slice(0, 4), theme = r.pick(['pack', 'mixed', 'split', 'elite', 'air']), mut = r.shuffle(MUTATORS).slice(0, 2), p = regionPower(region, 25) * 0.88, tank = r.pick(['dog', 'donkey', 'panda', 'elephant', 'hog']);
+/** The daily shows are a set list of 180 programmes, each one play-tested by bots (tools/balance/daily.ts) so that no day is unwinnable or a walkover. */
+export const DAILY_COUNT = 180;
+export const dailyIndex = (day: string) => { const n = Math.floor(Date.parse(day + 'T00:00:00Z') / 864e5); return Number.isFinite(n) ? ((n % DAILY_COUNT) + DAILY_COUNT) % DAILY_COUNT : 0; };
+export function dailyConfig(day: string, power?: number): BattleConfig & { mutators: string[] } {
+  const no = dailyIndex(day), pw = power ?? (dailyPower as number[])[no] ?? 1, r = new Rng(hash('daily', no)), region = 1 + r.int(8), lanes = 2 + r.int(2), foes = r.shuffle(FOES_OF(region)).slice(0, 4), theme = r.pick(['pack', 'mixed', 'split', 'elite', 'air']), mut = r.shuffle(MUTATORS).slice(0, 2), p = regionPower(region, 25) * 0.88, tank = r.pick(['dog', 'donkey', 'panda', 'elephant', 'hog']);
   const ids = [tank, ...r.shuffle(Object.keys(PETS).filter(x => x !== tank)).slice(0, 7)];
-  return { mutators: mut.map(m => m.id), seed: hash('daily', day, 'b'), region, lanes, len: 34, baseHp: 2200, enemyHp: Math.round(1700 * p), power: { hp: p * 0.9, atk: Math.pow(p * 0.9, 0.85) }, waves: compose(foes, theme, lanes, hash('daily', day, 'w'), { dur: 140 }), gim: mut.flatMap(m => m.gim ?? []), flags: [{ lane: r.int(lanes), x: 17, kind: 'stage', v: 3 }], goal: { k: 'siege' }, deck: ids.map(id => ({ id, level: 25, evo: (1 + r.int(2)) as 1 | 2 })), maestro: r.shuffle(['drumroll', 'hymn', 'firework', 'flip', 'gather', 'spotlight', 'rubato', 'solo']).slice(0, 3), mods: mut.flatMap(m => m.mod ?? []) };
+  return { mutators: mut.map(m => m.id), seed: hash('daily', no, 'b'), region, lanes, len: 34, baseHp: 2200, enemyHp: Math.round(4200 * p), power: { hp: p * 0.9 * pw, atk: Math.pow(p * 0.9 * pw, 0.85) }, waves: compose(foes, theme, lanes, hash('daily', no, 'w'), { dur: 140 }), gim: mut.flatMap(m => m.gim ?? []), flags: [{ lane: r.int(lanes), x: 17, kind: 'stage', v: 3 }], goal: { k: 'siege' }, deck: ids.map(id => ({ id, level: 25, evo: (1 + r.int(2)) as 1 | 2 })), maestro: r.shuffle(['drumroll', 'hymn', 'firework', 'flip', 'gather', 'spotlight', 'rubato', 'solo']).slice(0, 3), mods: mut.flatMap(m => m.mod ?? []) };
 }
 export function endlessConfig(seed: number, level: number, reach = 8): Omit<BattleConfig, 'deck' | 'maestro' | 'mods'> {
   const r = new Rng(seed), region = 1 + r.int(reach), lanes = 3, p = regionPower(region, level) * 0.75, waves = compose(r.shuffle(FOES_OF(region)), 'split', lanes, hash(seed, 'w'), { dur: 900, density: 1.1, goal: { k: 'survive', t: 1 } }); for (const w of waves) if (w.at < 130) w.mul = (w.mul ?? 1) * (0.45 + 0.55 * w.at / 130); REGIONS.forEach((g, i) => waves.push({ id: g.boss, at: 100 + i * 80, lane: r.int(3), n: 1, mul: 0.8 + i * 0.1 }));

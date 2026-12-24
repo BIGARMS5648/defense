@@ -34,7 +34,7 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inl
 function open() {
   const p = readPrefs(), area = screen.getPrimaryDisplay().workAreaSize, deck = process.env.SteamDeck === '1';
   win = new BrowserWindow({ width: Math.min(p.w ?? 1600, area.width), height: Math.min(p.h ?? 900, area.height), minWidth: 960, minHeight: 540, fullscreen: deck || (p.full ?? app.isPackaged), backgroundColor: '#14304A', autoHideMenuBar: true, title: 'Bremen Tumble', icon: path.join(__dirname, 'icon.png'), show: false,
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: true, spellcheck: false, devTools: !app.isPackaged } });
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: true, autoplayPolicy: 'no-user-gesture-required', spellcheck: false, devTools: !app.isPackaged } });
   win.removeMenu(); win.once('ready-to-show', () => win.show()); win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\/(www\.)?kenney\.nl(\/|$)/.test(url)) void shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('bremen://game/') && !(DEV && url.startsWith(DEV))) e.preventDefault(); });
   win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && (i.key === 'F11' || (i.alt && i.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });

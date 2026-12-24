@@ -39,13 +39,13 @@ export function unpack(text: string): Save {
   let s = JSON.parse(box.d) as Raw; if (typeof s.v !== 'number') throw new Error('version'); if (s.v > SAVE_VERSION) throw new Error('newer'); while ((s.v as number) < SAVE_VERSION) s = MIGRATE[s.v as number](s);
   const out = fill(newSave(), s); for (const p of Object.values(out.pets)) { p.lv = Math.max(1, Math.min(50, Math.floor(p.lv) || 1)); p.own ??= [false, false]; } return out;
 }
-export interface Store { read(slot: 'main' | 'backup' | 'broken'): string | null; write(slot: 'main' | 'backup' | 'broken', v: string): void }
-export const webStore: Store = { read: k => { try { return localStorage.getItem('bremen.' + k); } catch { return null; } }, write: (k, v) => { try { localStorage.setItem('bremen.' + k, v); } catch { /* storage may be full or blocked; the session keeps running in memory */ } } };
+export interface Store { read(slot: 'main' | 'backup' | 'broken'): string | null; /** False means the copy did not reach the disk. */ write(slot: 'main' | 'backup' | 'broken', v: string): boolean | void }
+export const webStore: Store = { read: k => { try { return localStorage.getItem('bremen.' + k); } catch { return null; } }, write: (k, v) => { try { localStorage.setItem('bremen.' + k, v); return true; } catch { return false; /* storage may be full or blocked; the session keeps running in memory */ } } };
 export type LoadResult = { save: Save; status: 'new' | 'ok' | 'restored' | 'broken' | 'newer' };
 export function load(store: Store, lang: 'ko' | 'en' = 'ko'): LoadResult {
   const main = store.read('main'), back = store.read('backup'); if (!main && !back) return { save: newSave(lang), status: 'new' };
   try { if (main) return { save: unpack(main), status: 'ok' }; } catch (e) { store.write('broken', main!); if ((e as Error).message === 'newer') return { save: newSave(lang), status: 'newer' }; }
   try { if (back) return { save: unpack(back), status: 'restored' }; } catch { /* both copies are damaged */ } return { save: newSave(lang), status: 'broken' };
 }
-/** The last good main copy moves to backup before the new one is written. */
-export function persist(store: Store, s: Save) { const old = store.read('main'); if (old) { try { unpack(old); store.write('backup', old); } catch { /* never overwrite a good backup with a bad main */ } } store.write('main', pack(s)); }
+/** The last good main copy moves to backup before the new one is written. Returns false when the new copy could not be written. */
+export function persist(store: Store, s: Save): boolean { const old = store.read('main'); if (old) { try { unpack(old); store.write('backup', old); } catch { /* never overwrite a good backup with a bad main */ } } return store.write('main', pack(s)) !== false; }

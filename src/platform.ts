@@ -1,6 +1,6 @@
 // Everything that differs between a browser tab and the Steam build lives behind this file.
 import { webStore, type Store } from './meta/save';
-interface Bridge { read(slot: string): string | null; write(slot: string, v: string): void; achieve(id: string): void; presence(s: string): void; quit(): void; fullscreen(on: boolean): void; steam: boolean; lang?: string }
+interface Bridge { read(slot: string): string | null; write(slot: string, v: string): boolean; achieve(id: string): void; presence(s: string): void; quit(): void; fullscreen(on: boolean): void; steam: boolean; lang?: string }
 const bridge = (globalThis as unknown as { bremen?: Bridge }).bremen;
 export const isDesktop = !!bridge;
 export const store: Store = bridge ? { read: s => bridge.read(s), write: (s, v) => bridge.write(s, v) } : webStore;

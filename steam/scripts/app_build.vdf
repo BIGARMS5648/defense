@@ -1,4 +1,4 @@
-// Replace 1000/1001/1002 with the App ID and Depot IDs from Steamworks, then run tools/steam/check.sh.
+// Replace 1000/1001/1002 with the App ID and Depot IDs from Steamworks, then run check_steam_build.py (steam-publish skill).
 // Runs as a dry run until "Preview" is removed. Goes live on the "beta" branch only; "default" is promoted by hand.
 "AppBuild"
 {

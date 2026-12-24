@@ -2,7 +2,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const info = ipcRenderer.sendSync('app:info');
 contextBridge.exposeInMainWorld('bremen', {
-  read: s => ipcRenderer.sendSync('save:read', s), write: (s, v) => { ipcRenderer.sendSync('save:write', s, v); },
+  read: s => ipcRenderer.sendSync('save:read', s), write: (s, v) => ipcRenderer.sendSync('save:write', s, v),
   achieve: id => ipcRenderer.send('steam:achieve', id), presence: s => ipcRenderer.send('steam:presence', s),
   quit: () => ipcRenderer.send('app:quit'), fullscreen: on => ipcRenderer.send('app:fullscreen', on), steam: info.steam, lang: info.lang,
 });
