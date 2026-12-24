@@ -1,5 +1,5 @@
 // Desktop shell for Steam. The game itself is the same web build; this file only adds a window, save files and Steam calls.
-const { app, BrowserWindow, ipcMain, net, protocol, screen, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, net, protocol, screen, session, shell } = require('electron');
 const fs = require('node:fs'), path = require('node:path'), { pathToFileURL } = require('node:url');
 const ROOT = path.join(__dirname, '..', 'dist'), DEV = process.env.BREMEN_DEV_URL;
 app.setName('Bremen Tumble'); app.setPath('userData', process.env.BREMEN_USER_DATA ?? path.join(app.getPath('appData'), 'BremenTumble'));
@@ -43,6 +43,7 @@ function open() {
   void win.loadURL(DEV ?? 'bremen://game/index.html');
 }
 app.whenReady().then(() => {
+  session.defaultSession.setSpellCheckerEnabled(false); if (process.platform !== 'darwin') session.defaultSession.setSpellCheckerLanguages([]);
   protocol.handle('bremen', async req => {
     const rel = decodeURIComponent(new URL(req.url).pathname), f = path.normalize(path.join(ROOT, rel)); if (f !== ROOT && !f.startsWith(ROOT + path.sep)) return new Response('no', { status: 403 });
     const r = await net.fetch(pathToFileURL(f).toString()), head = new Headers(r.headers); head.set('Content-Security-Policy', CSP); return new Response(r.body, { status: r.status, headers: head });

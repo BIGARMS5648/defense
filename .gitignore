@@ -5,3 +5,4 @@ release/
 *.log
 /assets-src/
 /tmp/
+steam/store/_icon.png

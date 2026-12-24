@@ -19,7 +19,7 @@ export class App {
   resize() { this.w = innerWidth; this.h = innerHeight; this.ren.setSize(this.w, this.h, false); this.hub?.resize(this.w, this.h); for (const s of this.stack) s.bg?.resize(this.w, this.h); }
   touch() { this.dirty = Math.max(this.dirty, 0.4); }
   /** A save from a newer build is left untouched on disk: this session plays on, but writes nothing. */
-  flush() { if (this.dirty > 0) { this.dirty = 0; if (this.locked) return; if (persist(store, this.save)) { this.failed = false; return; } if (!this.failed) { this.failed = true; toast(t('저장하지 못했어요. 디스크 공간을 확인해 주세요.', 'Could not save. Please check your disk space.'), 'red'); } this.dirty = 20; } }
+  flush() { if (this.dirty > 0) { this.dirty = 0; if (this.locked) return; if (persist(store, this.save)) { this.failed = false; return; } if (!this.failed) { this.failed = true; toast(t('저장하지 못했어요. 저장 공간을 확인해 주세요.', 'Could not save. Please check your storage space.'), 'red'); } this.dirty = 20; } }
   saveNow() { this.dirty = 1; this.flush(); }
   achieved(ids: string[]) { ids.forEach((id, i) => { achieve(id); const a = ACHIEVEMENTS.find(x => x.id === id); if (a) setTimeout(() => { toast('★ ' + tr(a.name), 'gold'); this.audio.play('ach'); }, 500 + i * 900); }); }
   get top() { return this.stack[this.stack.length - 1]; }
