@@ -118,3 +118,6 @@ body.tall .top{grid-template-columns:1fr auto;padding:.6rem .6rem 0;gap:.45rem}.
 .tall .bossbar{width:100%}.tall:has(.bossbar:not(.hide)) :is(.left,.right){top:12.6rem}.tall:has(.haz:not(.hide)) .right{top:11.2rem}.tall:has(.haz:not(.hide)):has(.bossbar:not(.hide)) :is(.left,.right){top:15.4rem}
 body.tall:has(.battle):not(:has(.modal.layer)) .toasts{top:40%}.tall .books{flex-wrap:wrap;overflow:visible}
 html[lang=en] .tall .summon .seal{font-size:1.28rem;margin-top:.9rem}html[lang=en] .tall .summon small{font-size:.64rem}
+/* 가로 전투: 안내는 길을 가리지 않게 오른쪽 풍경 위에 띄운다 */
+body:not(.tall):has(.battle):not(:has(.modal.layer)) .toasts{left:auto;right:1rem;top:8.6rem;transform:none;justify-items:end;width:min(27rem,30vw)}
+body.tall:has(.battle):not(:has(.modal.layer)) .toast:nth-last-child(n+3){display:none}

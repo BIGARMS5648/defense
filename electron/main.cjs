@@ -1,5 +1,5 @@
 /** 데스크톱(Steam) 실행 파일. 게임 화면은 dist의 HTML이고, 저장은 사용자 폴더의 파일 하나다. */
-const { app, BrowserWindow, ipcMain, protocol, net, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, net, session, shell } = require('electron');
 const path = require('node:path'), fs = require('node:fs'), { pathToFileURL } = require('node:url');
 const DIST = path.join(__dirname, '..', 'dist'), SMOKE = process.argv.includes('--smoke');
 protocol.registerSchemesAsPrivileged([{ scheme: 'game', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
@@ -29,6 +29,8 @@ function open() {
   if (SMOKE) win.webContents.once('did-finish-load', async () => { try { const r = await win.webContents.executeJavaScript(`new Promise((ok) => { const t0 = Date.now(); const f = () => { const b = document.querySelector('.title .btn.red'); if (b || Date.now() - t0 > 40000) ok({ title: !!b, desktop: !!window.desktop, keys: Object.keys(window.desktop || {}) }); else setTimeout(f, 200); }; f(); })`); write(JSON.stringify({ smoke: 1 })); const img = await win.webContents.capturePage(); fs.writeFileSync(process.env.SMOKE_PNG || path.join(app.getPath('userData'), 'smoke.png'), img.toPNG()); console.log('SMOKE', JSON.stringify({ ...r, saved: read(), dir: app.getPath('userData') })); fs.rmSync(file(), { force: true }); } catch (e) { console.log('SMOKE FAIL', String(e)); } app.exit(0); });
 }
 app.whenReady().then(() => {
+  // 맞춤법 사전을 인터넷에서 받지 않게 한다. 게임 밖으로 나가는 요청도 모두 막는다.
+  session.defaultSession.setSpellCheckerEnabled(false); session.defaultSession.webRequest.onBeforeRequest((d, ok) => ok({ cancel: /^(https?|wss?):/.test(d.url) }));
   protocol.handle('game', (req) => { const u = new URL(req.url), p = path.normalize(path.join(DIST, decodeURIComponent(u.pathname))); if (u.host !== 'app' || (p !== DIST && !p.startsWith(DIST + path.sep))) return new Response('no', { status: 403 }); return net.fetch(pathToFileURL(p).toString()); });
   ipcMain.handle('load', () => read()); ipcMain.handle('save', (_e, t) => { if (typeof t === 'string' && t.length < 5e6) write(t); });
   ipcMain.on('quit', () => app.quit()); ipcMain.on('full', (_e, on) => win?.setFullScreen(!!on)); ipcMain.on('achieve', (_e, id) => { if (steam && /^[a-z0-9_]{1,64}$/i.test(String(id))) try { steam.achievement.activate(String(id)); } catch { /* 스팀이 꺼져 있으면 다음에 */ } });

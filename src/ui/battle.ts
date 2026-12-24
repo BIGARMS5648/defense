@@ -15,7 +15,7 @@ import type { App, Screen } from '../app';
 import { goalMet } from '../meta/progress';
 import { BUILD } from '../meta/save';
 import { RARE, ROMAN, chip, emptyChip, key, kindName, mercFace, originTag, paljaText, relicIcon, roleTag } from './cards';
-import { T, add, cls, css, face, fill, h, hideTip, ic, set, stars, tip, toast, type Kid } from './dom';
+import { T, add, clearToasts, cls, css, face, fill, h, hideTip, ic, set, stars, tip, toast, type Kid } from './dom';
 import { modal, modals, topModal, type Modal } from './modal';
 import type { PadKey } from './nav';
 import { Guide } from './guide';
@@ -190,7 +190,7 @@ export class BattleScreen implements Screen {
     }
     this.guide?.event(e);
   }
-  private onOver(): void { const w = this.b.over === 'win'; this.view.finish = this.b.over; this.stopAim(); this.cancelDrag(); this.showOdds(null); this.select(0); audio.music(null); audio.sfx(w ? 'win' : 'lose'); if (w) this.app.g.zoom(0.1); else { this.app.g.shake(1); } this.say(w ? T('성벽을 지켰다!', 'The wall holds!') : T('성벽이 무너졌다', 'The wall has fallen'), '', w ? 'win' : 'lose'); this.app.save.run = null; }
+  private onOver(): void { const w = this.b.over === 'win'; this.view.finish = this.b.over; clearToasts(); this.stopAim(); this.cancelDrag(); this.showOdds(null); this.select(0); audio.music(null); audio.sfx(w ? 'win' : 'lose'); if (w) this.app.g.zoom(0.1); else { this.app.g.shake(1); } this.say(w ? T('성벽을 지켰다!', 'The wall holds!') : T('성벽이 무너졌다', 'The wall has fallen'), '', w ? 'win' : 'lose'); this.app.save.run = null; }
   /** 하던 판을 적어 둔다. 껐다 켜도 이어진다. */
   keep(): void { const b = this.b, o = this.o; if (b.over || (b.wave < 0 && !b.log.length)) return; this.app.save.run = { mode: o.mode, stage: o.mode === 'daily' ? o.day ?? o.stage : o.stage, seed: b.conf.seed, hard: b.conf.hard, deck: b.conf.deck, kings: b.conf.kings, log: b.log, tick: b.tick, build: BUILD, town: o.town }; if (this.saveT === 0 || b.log.length % 4 === 0) this.app.persist(); }
   pause(on: boolean): void {
