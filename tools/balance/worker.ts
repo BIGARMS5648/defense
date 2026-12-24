@@ -3,8 +3,8 @@ import { STAGE, stageIndex, expectedLevel, stageConfig } from '../../src/data/st
 import { hash, Rng } from '../../src/sim/rng';
 import type { CardSpec } from '../../src/sim/types';
 import { play, playerMods, policyFor, setup } from './lab';
-export type Job = { k: 'stage'; id: string; hard: boolean; target: number; p0: number; bm0: number; off: number } | { k: 'league'; seed: number; n: number; mult: Record<string, number>; stages: [string, number][]; level: number };
-const raw = Object.fromEntries(Object.values(PETS).map(p => [p.id, [p.hp, p.atk]]));
+export type Job = { k: 'stage'; id: string; hard: boolean; target: number; p0: number; bm0: number; off: number } | { k: 'league'; seed: number; n: number; mult: Record<string, number>; evo: Record<string, number>; stages: [string, number][]; level: number };
+const raw = Object.fromEntries(Object.values(PETS).map(p => [p.id, [p.hp, p.atk, p.evos.map(e => [e.hp ?? 0, e.atk ?? 0])]])) as Record<string, [number, number, number[][]]>;
 process.on('message', (j: Job) => {
   if (j.k === 'stage') {
     // Every battle fought feeds one logistic fit of win chance against log power. A bisection on small win rates would chase noise.
@@ -18,7 +18,7 @@ process.on('message', (j: Job) => {
     const chk = [...Array(24)].map(() => fight(mu)), won = chk.filter(r => r.win).map(r => r.t).sort((x, y) => x - y);
     process.send!({ id: j.id, hard: j.hard, p: +Math.exp(mu).toFixed(3), bm: +bm.toFixed(3), win: won.length / chk.length, t: won.length ? won[won.length >> 1] : 0 });
   } else {
-    for (const [id, [h, a]] of Object.entries(raw)) { const m = j.mult[id] ?? 1; PETS[id].hp = h * m; PETS[id].atk = a * m; }
+    for (const [id, [h, a, ev]] of Object.entries(raw)) { const m = j.mult[id] ?? 1; PETS[id].hp = h * m; PETS[id].atk = a * m; ev.forEach(([eh, ea], i) => { const q = j.evo[id + (i + 1)] ?? 1; PETS[id].evos[i].hp = (1 + eh) * q - 1; PETS[id].evos[i].atk = (1 + ea) * q - 1; }); }
     const r = new Rng(j.seed), ids = Object.keys(PETS), acc: Record<string, [number, number]> = {}; let wins = 0; const add = (k: string, w: boolean) => { const e = acc[k] ??= [0, 0]; e[0]++; if (w) e[1]++; };
     for (let n = 0; n < j.n; n++) {
       const [sid, pw] = j.stages[n % j.stages.length], s = STAGE[sid], deckIds = r.shuffle(ids).slice(0, 8), deck: CardSpec[] = deckIds.map(id => ({ id, level: j.level, evo: r.chance(0.5) ? 1 : 2 }));

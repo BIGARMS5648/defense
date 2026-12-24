@@ -109,6 +109,6 @@ export const PET_LIST: PetDef[] = [
      evo('B', '새벽별 별이', 'Morning Star', { hp: 0.5, atk: 0.2, eff: [tick(10, { a: 'gauge', v: 6 })], waist: [fl('unsilence', 'stack'), tick(3, { a: 'heal', v: 0.05 }), st('atk', 0.12, 'lane')] })]),
 ];
 /** Bot-league balance pass: one multiplier per pet, written by tools/balance/tune.ts. */
-for (const p of PET_LIST) { const m = (tuning as { pet: Record<string, number> }).pet[p.id] ?? 1; p.hp = Math.round(p.hp * m); p.atk = Math.round(p.atk * m * 10) / 10; }
+for (const p of PET_LIST) { const m = (tuning as { pet: Record<string, number> }).pet[p.id] ?? 1; p.hp = Math.round(p.hp * m); p.atk = Math.round(p.atk * m * 10) / 10; p.evos.forEach((e, i) => { const k = (tuning as { evo?: Record<string, number> }).evo?.[p.id + (i + 1)] ?? 1; e.hp = (1 + (e.hp ?? 0)) * k - 1; e.atk = (1 + (e.atk ?? 0)) * k - 1; }); }
 export const PETS: Record<string, PetDef> = Object.fromEntries(PET_LIST.map(p => [p.id, p]));
 export const SECTION_NAME = { drum: L('타악', 'Percussion'), string: L('현악', 'Strings'), wind: L('관악', 'Winds'), key: L('건반', 'Keys'), vocal: L('보컬', 'Vocals') };

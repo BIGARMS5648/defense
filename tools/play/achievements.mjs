@@ -1,0 +1,13 @@
+// Draws every Steam achievement icon (unlocked and locked) with the game's own models.  node tools/play/achievements.mjs
+import { mkdirSync } from 'node:fs';
+import sharp from 'sharp';
+import { open } from './lib.mjs';
+const PIC = { FIRST_SHOW: 'cat', STARS50: 'chick', STARS120: 'chick 1', STARS240: 'chick 2', HARD10: 'wolf', HARD40: 'wolf 1', HARD80: 'wolf 2', PETS8: 'dog', PETS16: 'dog 1', PETS24: 'donkey 1', EVO1: 'cat 1', EVO24: 'cat 2', EVO48: 'unicorn 1', AWAKE1: 'lion', AWAKE12: 'lion 1', LV50: 'lion 2', REC1: 'pig', REC12: 'monkey 1', REC24: 'parrot 1', REC36: 'unicorn 2', TOWER50: 'giraffe', TOWER500: 'giraffe 1', FLOOR5: 'giraffe 2', FALL100: 'panda', KILL500: 'orc', KILL5000: 'skeleton', PERFECT10: 'elephant 1', WIN100: 'elephant', MAESTRO12: 'monkey', TOWN20: 'hog', TOWN80: 'hog 1', EXPED20: 'penguin', TOUR_ACT: 'bunny', TOUR_WIN: 'bunny 1', TOUR_ASC5: 'bunny 2', TRIAL6: 'fox', TRIAL12: 'fox 1', DAILY7: 'cow', ENDLESS300: 'tiger 1' }, SPARE = ['bee 1', 'crow 1', 'fish 1', 'cow 1', 'snowtiger 1', 'parrot', 'caterpillar', 'bee', 'crow', 'fish'], BG = ['#ef5b45', '#f2a33a', '#2fb3a6', '#5b86e8', '#e86fa9', '#38b48b'];
+const g = await open({ low: true }), list = await g.go(async ([PIC, SPARE]) => {
+  const M = await import('/src/data/meta.ts'), S = await import('/src/data/stages.ts'), R = await import('/src/data/relics.ts'), I = await import('/src/ui/icons.ts'), at = { MEADOW: 0, GRAVE: 1, BAY: 2, PEAKS: 3, MAZE: 4, CASTLE: 5, SWEETS: 6, MOON: 7 }, rel = { RELIC10: 3, RELIC30: 30, RELIC60: 59 }; let k = 0;
+  const out = M.ACHIEVEMENTS.map(a => { const [id, evo] = a.id in at ? [S.REGIONS[at[a.id]].boss] : (PIC[a.id] ?? (a.id in rel ? '' : SPARE[k++ % SPARE.length])).split(' '); return { id: a.id, c: a.id in rel ? I.model(R.RELICS[rel[a.id]].model) : I.portrait(id, +(evo ?? 0)) }; });
+  for (let i = 0; i < 200 && out.some(o => !o.c.getContext('2d').getImageData(0, 0, o.c.width, o.c.height).data.some(Boolean)); i++) await new Promise(r => setTimeout(r, 100)); return out.map(o => ({ id: o.id, png: o.c.toDataURL().split(',')[1] }));
+}, [PIC, SPARE]);
+mkdirSync('steam/store/achievements', { recursive: true });
+await Promise.all(list.map(async ({ id, png }, i) => { const pic = await sharp(Buffer.from(png, 'base64')).resize(224, 224, { kernel: 'lanczos3' }).toBuffer(), full = await sharp({ create: { width: 256, height: 256, channels: 3, background: BG[i % 6] } }).composite([{ input: pic, left: 16, top: 18 }]).png().toBuffer(); await sharp(full).jpeg({ quality: 92 }).toFile(`steam/store/achievements/${id}.jpg`); await sharp(full).grayscale().linear(0.6, 10).jpeg({ quality: 92 }).toFile(`steam/store/achievements/${id}_locked.jpg`); }));
+console.log(list.length, 'icons'); await g.done();

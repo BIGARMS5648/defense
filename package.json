@@ -16,7 +16,9 @@
     "dist:mac": "npm run build && electron-builder --mac dir",
     "play:campaign": "node tools/play/campaign.mjs",
     "play:tour": "node tools/play/tour.mjs",
-    "play:desktop": "node tools/play/desktop.mjs"
+    "play:desktop": "node tools/play/desktop.mjs",
+    "release": "tsx tools/steam/prepare.ts && npm run build && electron-builder --win dir && electron-builder --linux dir",
+    "check": "tsc -p . && vitest run"
   },
   "repository": {
     "type": "git",

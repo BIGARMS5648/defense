@@ -9,7 +9,7 @@ import { cardOf } from '../meta/profile';
 import type { Save } from '../meta/save';
 import { findRecipe, makeCard } from '../sim/battle';
 import { RULES, type Attack, type Eff } from '../sim/types';
-import { attachTip, btn, getLang, h, num, t, tr } from './dom';
+import { gp, attachTip, btn, getLang, h, num, t, tr } from './dom';
 import { model, portrait, sectIcon, svg } from './icons';
 
 export const ROLE = { legs: () => t('다리', 'Legs'), waist: () => t('허리', 'Waist'), head: () => t('머리', 'Head') };
@@ -32,7 +32,7 @@ export function purse(s: Save, which: ('coin' | 'score' | 'note' | 'star')[] = [
   const v = { coin: s.coins, score: s.scores, note: s.notes, star: stars }, name = { coin: t('코인: 레벨 올리기와 마을 건물에 써요.', 'Coins: spend on levels and town buildings.'), score: t('악보: 별을 따면 나와요. 진화와 각성에 써요.', 'Scores: earned with stars. Spend on evolutions and awakenings.'), note: t('빛나는 음표: 처음 깨기, 합주 발견, 업적으로 얻어요. 지휘 스킬을 배워요.', 'Shining notes: first clears, new combos and achievements. Learn conductor skills.'), star: t('모은 별', 'Stars collected') };
   return h('div', { class: 'purse' }, which.map(k => h('span', { class: 'p', tip: () => name[k] }, svg(k, 'c-' + k), num(v[k]))));
 }
-export function topbar(app: App, title: string, back: () => void, extra: (Node | null)[] = [], which?: ('coin' | 'score' | 'note' | 'star')[], stars = 0) { return h('div', { class: 'topbar' }, h('button', { class: 'btn sq', aria: t('뒤로', 'Back'), sound: 'back', click: back }, svg('back')), h('h1', null, title), extra, purse(app.save, which, stars)); }
+export function topbar(app: App, title: string, back: () => void, extra: (Node | null)[] = [], which?: ('coin' | 'score' | 'note' | 'star')[], stars = 0) { return h('div', { class: 'topbar' }, h('button', { class: 'btn sq', aria: t('뒤로', 'Back'), sound: 'back', click: back }, svg('back'), gp('B')), h('h1', null, title), extra, purse(app.save, which, stars)); }
 export const relicDef = (id: string): RelicDef => RELIC[id] ?? ENCORE[id];
 export const relicText = (id: string) => describeMod(relicDef(id), getLang());
 export const relicTip = (id: string) => [h('h3', null, tr(relicDef(id).name)), h('ul', null, relicText(id).map(x => h('li', null, x)))];

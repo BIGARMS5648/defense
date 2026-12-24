@@ -35,3 +35,7 @@ export function moveFocus(root: ParentNode, dx: number, dy: number) {
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); clickSound('hover'); }
 }
 export function toast(msg: string, kind = '') { let box = document.querySelector('.toasts'); if (!box) { box = h('div', { class: 'toasts' }); document.getElementById('ui')!.append(box); } const e = h('div', { class: 'toast ' + kind }, msg); box.append(e); while (box.children.length > 4) box.firstChild!.remove(); setTimeout(() => e.classList.add('bye'), 2600); setTimeout(() => e.remove(), 3000); }
+
+/** A controller button badge. Shown only while a gamepad is in use; PlayStation pads get their own symbols. */
+const PS: Record<string, string> = { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2' };
+export const gp = (b: string) => h('span', { class: `gp gp-${b.toLowerCase()}`, data: { x: b, p: PS[b] ?? b } });
