@@ -1,11 +1,13 @@
 import { Rng, sub } from '../core/rng';
-import { MERC, RECIPES, legendChance, ROLES, type AtkKind, type Element, type MercDef, type Origin, type Role } from '../data/mercs';
+import { BOND_V, MERC, RECIPES, WALL_V, legendChance, ROLES, type AtkKind, type Element, type MercDef, type Origin, type Role } from '../data/mercs';
 import { FUSED, PALJA, PALJAS, fusionOf, paljaVals, zero, type PaljaCtx, type Stats } from '../data/palja';
 import { RELIC, baseMods, type Rarity, type RunMods } from '../data/relics';
 import { BOSS, ENEMY, type Affix, type BossAct, type BossDef, type EnemyDef } from '../data/enemies';
 import { KING } from '../data/kings';
-import { REGIONS, buildWave, type StageDef, type TileKind, type WaveDef } from '../data/stages';
+import { REGIONS, TILE_V, buildWave, type StageDef, type TileKind, type WaveDef } from '../data/stages';
 import { castSkill } from './skills';
+import { hazAt, weatherStep, type Hazard } from './weather';
+import { WEATHER_V } from '../data/weather';
 import { bossThink } from './boss';
 
 export const COLS = 7, ROWS = 3, WALL = 3.2, SPAWN = 15.6, DT = 1 / 30, MAXSTAR = 7, GROW = 2.25;
@@ -45,8 +47,10 @@ export const unitX = (c: number): number => c - 3;
 const BONDS = [2, 3, 4];
 export const TILE_COST = [25, 35, 50, 70, 95, 125];
 
+/** 괴물 체력이 웨이브마다 불어나는 비율. tools/dev/curve.ts로 재서 정한다. */
+export const CURVE = { grow: 1.55, late: 1.32 };
 export class Battle {
-  readonly rngs: Record<'summon' | 'merge' | 'fight' | 'offer' | 'spawn', Rng>;
+  readonly rngs: Record<'summon' | 'merge' | 'fight' | 'offer' | 'spawn' | 'weather', Rng>;
   tick = 0; time = 0; gold = 60; goldFrac = 0; wall = 100; wallMax = 100; shield = 0; shieldT = 0; shieldBurst = 0;
   units: Unit[] = []; enemies: Enemy[] = []; shots: Shot[] = []; ev: Ev[] = []; pending: Pending[] = [];
   open: boolean[] = []; tileKind: (TileKind | null)[] = []; relics: string[] = []; mods: RunMods = baseMods();
@@ -58,12 +62,13 @@ export class Battle {
   log: [number, Cmd][] = [];
   count = { summons: 0, merges: 0, jackpots: 0, fused: 0, fired: 0, kills: 0, topStar: 1, legends: 0, calls: 0, reactions: 0, maxBonds: 0, wished: 0, paid: 0, bossKills: 0, earned: 0, picks: 0, peeled: 0, maxHit: 0 };
   dealt: Record<string, number> = {};
+  haz: Hazard | null = null;
   private uid = 1; private eid = 1; private sid = 1; private dirty = true; private lost = 0;
   /** 이번 판에 도는 팔자. 서로 융합되는 짝 다섯 쌍과 둘을 더 뽑아, 시작할 때부터 노릴 것을 정할 수 있다. */
   readonly pool: string[];
 
   constructor(readonly conf: BattleConf) {
-    const s = conf.seed; this.rngs = { summon: sub(s, 'summon'), merge: sub(s, 'merge'), fight: sub(s, 'fight'), offer: sub(s, 'offer'), spawn: sub(s, 'spawn') };
+    const s = conf.seed; this.rngs = { summon: sub(s, 'summon'), merge: sub(s, 'merge'), fight: sub(s, 'fight'), offer: sub(s, 'offer'), spawn: sub(s, 'spawn'), weather: sub(s, 'weather') };
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { this.open.push(c > 0 && c < 6); this.tileKind.push(null); }
     for (const t of conf.stage.tiles) this.tileKind[t.r * COLS + t.c] = t.k;
     for (let i = 0; i < (conf.tiles ?? 0); i++) this.freeTile();
@@ -83,10 +88,15 @@ export class Battle {
   isOpen(c: number, r: number): boolean { return c >= 0 && c < COLS && r >= 0 && r < ROWS && this.open[r * COLS + c]; }
   freeCell(): [number, number] | null { for (const r of [2, 1, 0]) for (const c of [3, 2, 4, 1, 5, 0, 6]) if (this.isOpen(c, r) && !this.at(c, r)) return [c, r]; return null; }
   get unlockCost(): number { return TILE_COST[Math.min(TILE_COST.length - 1, this.open.filter(Boolean).length - 15)] ?? 0; }
+  touch(): void { this.dirty = true; }
   bond(id: string): number { return this.bonds.find((b) => b.id === id)?.step ?? 0; }
-  jackpotChance(b?: Unit): number { return Math.min(0.75, this.mods.jackpot + [0, 0.04, 0.08, 0.14][this.bond('bone')] + (b && this.tile(b) === 'fortune' ? 0.15 : 0)); }
+  /** 지금 인연 단계의 값. 없으면 0 */
+  bv(id: keyof typeof BOND_V): number { const s = this.bond(id); return s ? BOND_V[id][s - 1] : 0; }
+  jackpotChance(b?: Unit): number { return Math.min(0.75, this.mods.jackpot + this.bv('bone') + (b && this.tile(b) === 'fortune' ? TILE_V.fortune : 0)); }
   tile(u: Unit): TileKind | null { return this.tileKind[u.row * COLS + u.col]; }
   canMerge(a: Unit | undefined, b: Unit | undefined): boolean { return !!a && !!b && a !== b && a.star === b.star && a.star < MAXSTAR && !this.pending.some((p) => p.k === 'pick' && (p.a === a.uid || p.b === a.uid || p.a === b.uid || p.b === b.uid)); }
+  /** 소환 후보. 셋을 세웠는데 모두 근접이면 다음은 원거리에서 뽑는다. 날아다니는 괴물을 아예 못 때리는 불운을 막는다. */
+  private drawFrom(): DeckMerc[] { const far = this.conf.deck.filter((d) => MERC[d.id].kind !== 'slash'); return far.length && this.units.length >= 3 && this.units.every((u) => u.def.kind === 'slash') ? far : this.conf.deck; }
   /** 합치기 전에 보여 주는 결과 확률. 실제 추첨도 이 표를 그대로 쓴다. */
   odds(a: Unit, b: Unit): Odd[] {
     const w: { id: string; w: number; tag: Odd['tag'] }[] = [], ids = this.conf.deck.map((d) => d.id);
@@ -95,7 +105,7 @@ export class Battle {
       const d = MERC[id]; let v = 1; let tag: Odd['tag'] = '';
       for (const p of [a, b]) { if (p.def.role === d.role) v += 2; if (p.def.origin === d.origin) v += 2; if (v > 4) tag = 'kin'; }
       if (a.id === id && b.id === id) { v += 8 + this.mods.twinSame; tag = 'twin'; } else if (d.legend) v += 8;
-      if (this.wish === id) { v = v * 1.5 + 1.5; tag = 'wish'; }
+      if (this.wish === id) { v = v * 2 + 4; tag = 'wish'; }
       if (d.legend) tag = 'legend';
       w.push({ id, w: v, tag });
     }
@@ -138,7 +148,7 @@ export class Battle {
       case 'summon': {
         const cost = this.cost, cell = this.freeCell(); if (this.gold < cost || !cell) return false;
         this.gold -= cost; this.count.summons++; this.count.paid += cost;
-        const r = this.rngs.summon, id = r.pick(this.conf.deck).id, star = r.chance(this.mods.star2) ? 2 : 1;
+        const r = this.rngs.summon, id = r.pick(this.drawFrom()).id, star = r.chance(this.mods.star2) ? 2 : 1;
         const pal: PaljaHave[] = r.chance(this.mods.summonPalja) ? [{ id: r.pick(this.pool), lv: 1 }] : [];
         const u = this.addUnit(id, star, cell[0], cell[1], pal); u.worth = cost || 10;
         this.ev.push({ t: 'summon', uid: u.uid, x: u.x, z: u.z, star, id, a: pal.map((p) => p.id) }); return true;
@@ -256,23 +266,24 @@ export class Battle {
     this.bonds = [...set].map(([id, s]) => ({ kind: (id in ROLES ? 'role' : 'origin') as 'role' | 'origin', id, n: s.size, step: BONDS.filter((b) => s.size >= b).length })).sort((a, b) => b.step - a.step || b.n - a.n);
     this.count.maxBonds = Math.max(this.count.maxBonds, this.bonds.filter((b) => b.step).length);
     const g = this.bond('guard'), perkWall = new Set(this.units.filter((u) => u.def.role === 'guard' && u.perk === 2).map((u) => u.id)).size * 0.08;
-    const max = (this.conf.wall ?? 100) * Math.max(0.3, 1 + m.wallMax + [0, 0.15, 0.3, 0.5][g] + perkWall - (this.conf.hard >= 5 ? 0.2 : 0));
+    const max = (this.conf.wall ?? 100) * Math.max(0.3, 1 + m.wallMax + (g ? WALL_V.hp[g - 1] : 0) + perkWall - (this.conf.hard >= 5 ? 0.2 : 0));
     if (max > this.wallMax + 0.01) this.wall += max - this.wallMax; this.wallMax = max; this.wall = Math.min(this.wall, max);
-    m.wallTaken = 1 - [0, 0.08, 0.15, 0.25][g]; m.costMul *= 1 - [0, 0.08, 0.15, 0.25][this.bond('debt')];
+    m.wallTaken = 1 - (g ? WALL_V.cut[g - 1] : 0); m.costMul *= 1 - this.bv('debt');
     const base = (u: Unit): number => u.def.atk * Math.pow(GROW, u.star - 1) * (1 + 0.1 * (u.lv - 1)) * (1 + (this.conf.atk ?? 0));
-    const palace = [0, 0.08, 0.15, 0.25][this.bond('palace')], bandit = [0, 0.05, 0.1, 0.17][this.bond('bandit')], beast = [0, 0.07, 0.13, 0.22][this.bond('beast')], study = [0, 0.08, 0.15, 0.25][this.bond('study')];
-    const n = this.enemies.length;
+    const palace = this.bv('palace'), bandit = this.bv('bandit'), beast = this.bv('beast'), study = this.bv('study');
+    const n = this.enemies.length, sand = this.haz?.id === 'sand' && this.haz.warn <= 0;
     for (const u of this.units) {
       const s = zero(); s.atk += m.atk + palace; s.spd += m.spd + beast; s.crit += m.crit + bandit; s.range += m.range; s.skill += m.skill; s.cdr += m.cdr + study; s.boss += m.boss; s.low += m.low;
-      if (u.def.role === 'blade') s.atk += [0, 0.25, 0.5, 0.9][this.bond('blade')]; if (u.def.role === 'shot') s.spd += [0, 0.2, 0.4, 0.7][this.bond('shot')]; if (u.def.role === 'mage') s.skill += [0, 0.3, 0.6, 1.1][this.bond('mage')];
+      if (u.def.role === 'guard') s.atk += this.bv('guard'); if (u.def.role === 'blade') s.atk += this.bv('blade'); if (u.def.role === 'shot') s.spd += this.bv('shot'); if (u.def.role === 'mage') s.skill += this.bv('mage');
       let near = 0, best = 0; for (const o of this.units) { if (o === u) continue; const d = Math.abs(o.col - u.col) + Math.abs(o.row - u.row); if (d === 1) { near++; best = Math.max(best, base(o)); if (o.def.role === 'helper' && o.perk === 1) s.atk += 0.08; } }
       if (u.perk) { const r = u.def.role, a = u.perk === 1; if (r === 'guard' && a) s.stun += 0.12; if (r === 'blade') { if (a) s.crit += 0.12; else if (u.row === 2) s.spd += 0.18; } if (r === 'shot') { if (a) { s.range++; s.atk += 0.08; } else s.twin += 0.15; } if (r === 'mage') { if (a) s.area += 0.25; else s.cdr += 0.15; } if (r === 'helper' && !a) s.income += 5; }
-      const t = this.tile(u); if (t === 'power') s.atk += 0.25; if (t === 'wind') s.spd += 0.2; if (t === 'focus') s.cdr += 0.25; if (t === 'lookout') s.range += 1.5;
+      const t = this.tile(u); if (t === 'power') s.atk += TILE_V.power; if (t === 'wind') s.spd += TILE_V.wind; if (t === 'focus') s.cdr += TILE_V.focus; if (t === 'lookout') { s.range += 1.5; s.atk += TILE_V.lookout; }
+      const hz = hazAt(this, u.row * COLS + u.col); if (hz === 'fog') s.spd -= WEATHER_V.fogSpd; if (hz === 'wisp') s.atk += WEATHER_V.wispAtk;
       const own = base(u), c: PaljaCtx = { row: u.row, neighbours: near, bestNeighbourAtk: best, ownAtk: own, waveTime: this.waveTime, grow: u.grow, grudge: this.grudge, gold: this.gold, wall: this.wall / this.wallMax };
       for (const p of u.palja) { const d = PALJA[p.id]; d.apply(s, paljaVals(d, p.lv), c, p.lv); }
       for (const id of this.relics) RELIC[id].unit?.(s, u, n);
       if (this.haste > 0) { s.spd += this.hasteV; s.atk += this.hasteAtk; } if (this.rally > 0) s.atk += this.rallyV;
-      u.s = s; u.atk = own * Math.max(0.1, 1 + s.atk) * s.mul; u.period = Math.max(0.14, u.def.period / Math.max(0.3, 1 + s.spd)); u.range = (u.def.range + s.range) * (this.dark > 0 && u.def.range > 4 ? 0.72 : 1);
+      u.s = s; u.atk = own * Math.max(0.1, 1 + s.atk) * s.mul; u.period = Math.max(0.14, u.def.period / Math.max(0.3, 1 + s.spd)); u.range = (u.def.range + s.range) * (this.dark > 0 && u.def.range > 4 ? 0.72 : 1) * (sand && u.def.range > 4 ? 1 - WEATHER_V.sandRange : 1);
       const cd = u.def.cd * Math.max(0.35, 1 - s.cdr); if (u.skillCd !== cd) { u.skillT = (u.skillT / u.skillCd) * cd; u.skillCd = cd; }
     }
   }
@@ -285,7 +296,7 @@ export class Battle {
     if (this.dark > 0 && (this.dark -= DT) <= 0) this.dirty = true; this.tax = Math.max(0, this.tax - DT);
     if (this.shieldT > 0 && (this.shieldT -= DT) <= 0) this.breakShield();
     if (this.later.length) { const now = this.later.filter((l) => l.at <= this.time); if (now.length) { this.later = this.later.filter((l) => l.at > this.time); for (const l of now) l.fn(); } }
-    this.waveFlow(); if (this.dirty || this.tick % 8 === 0) this.recompute();
+    this.waveFlow(); weatherStep(this, this.waveTime - DT); if (this.dirty || this.tick % 8 === 0) this.recompute();
     this.moveEnemies(); for (const u of this.units) this.act(u); this.fly(); this.enemies = this.enemies.filter((e) => !e.dead);
     if (this.wall <= 0) { this.over = 'lose'; this.ev.push({ t: 'end', id: 'lose' }); }
     else if (this.wave >= this.waves - 1 && this.spawned && !this.enemies.length) { this.over = 'win'; this.ev.push({ t: 'end', id: 'win' }); }
@@ -302,8 +313,8 @@ export class Battle {
     if ((this.nextIn -= DT) <= 0) this.startWave();
   }
   hpMul(w = this.wave): number {
-    const h = this.conf.hard, d = (h >= 1 ? 1.2 : 1) * (h >= 6 ? 1.3 : 1) * (h >= 10 ? 1.5 : 1) * (1 + h * 0.06);
-    const grow = w < 10 ? Math.pow(1.36, w) : Math.pow(1.36, 9) * Math.pow(1.24, w - 9); return this.conf.stage.hp * d * grow;
+    const h = this.conf.hard, d = (h >= 1 ? 1.2 : 1) * (h >= 6 ? 1.3 : 1) * (h >= 10 ? 1.35 : 1) * (1 + h * 0.06);
+    const grow = w < 10 ? Math.pow(CURVE.grow, w) : Math.pow(CURVE.grow, 9) * Math.pow(CURVE.late, w - 9); return this.conf.stage.hp * d * grow;
   }
   private startWave(): void {
     if (this.wave >= 0) this.waveEnd();
@@ -315,7 +326,7 @@ export class Battle {
     this.dirty = true; this.ev.push({ t: 'wave', n: this.wave, id: this.waveDef.tag });
   }
   private waveEnd(): void {
-    const m = this.mods; let g = 14 + this.wave * 2.4 + m.income + [0, 8, 18, 32][this.bond('helper')] + Math.min(60, this.gold * m.interest);
+    const m = this.mods; let g = 14 + this.wave * 2.4 + m.income + this.bv('helper') + Math.min(60, this.gold * m.interest);
     for (const u of this.units) g += u.s.income; this.gold = Math.max(0, this.gold); this.earn(Math.max(0, g), 0, 1); if (m.waveHeal) this.heal(this.wallMax * m.waveHeal);
     if (this.wave % 2 === 0) { const o = this.relicOpts(); if (o.length) this.pending.push({ k: 'relic', opts: o }); }
   }
@@ -323,9 +334,9 @@ export class Battle {
   spawn(type: string, o: { elite?: Affix[]; lane?: number; z?: number; hp?: number; minion?: boolean } = {}): Enemy {
     const d = ENEMY[type], el = !!o.elite, w = Math.max(0, this.wave), lane = o.lane ?? this.rngs.spawn.int(LANES);
     const e = this.blank(d, lane); e.elite = el; e.affix = o.elite ?? [];
-    e.max = d.hp * this.hpMul(w) * (el ? 7 + w * 0.35 : 1) * (o.hp ?? 1); e.hp = e.max; e.armor = d.armor * Math.pow(this.hpMul(w), 0.8) * 0.75; e.dmg = d.dmg * (1 + w * 0.07) * (el ? 2.2 : 1) * (this.conf.hard >= 10 ? 1.25 : 1) * (1 + this.conf.stage.region * 0.12);
+    e.max = d.hp * this.hpMul(w) * (el ? 5.5 + w * 0.35 : 1) * (o.hp ?? 1); e.hp = e.max; e.armor = d.armor * Math.pow(this.hpMul(w), 0.8) * 0.75; e.dmg = d.dmg * (1 + w * 0.07) * (el ? 2.2 : 1) * (this.conf.hard >= 10 ? 1.25 : 1) * (1 + this.conf.stage.region * 0.12);
     e.gold = o.minion ? 0 : d.gold * (el ? 5 : 1); if (el) { e.size *= 1.5; e.r *= 1.4; e.speed *= 0.8; }
-    if (e.affix.includes('swift')) e.speed *= 1.45; if (e.affix.includes('iron')) e.armor = (e.armor + 7 * Math.pow(this.hpMul(w), 0.8)) * 1.2; if (e.affix.includes('ward') || d.traits.includes('shield')) e.shield = el ? 16 : 6;
+    if (e.affix.includes('swift')) e.speed *= 1.45; if (e.affix.includes('iron')) e.armor = (e.armor + 7 * Math.pow(this.hpMul(w), 0.8)) * 1.2; if (e.affix.includes('ward') || d.traits.includes('shield')) e.shield = el ? 12 : 5;
     e.burrow = d.traits.includes('burrow'); if (o.z !== undefined) { e.z = o.z; e.burrow = false; } this.enemies.push(e); return e;
   }
   private blank(d: EnemyDef, lane: number): Enemy {
@@ -350,7 +361,7 @@ export class Battle {
       if (e.boss && bossThink(this, e)) { this.lineUp(e, fly, block); continue; }
       e.haste = hasters.some((h) => h !== e && Math.abs(h.x - e.x) < 2.4 && Math.abs(h.z - e.z) < 2.4);
       if (T.includes('seal') && e.z < 11) this.glare(e); if (T.includes('drain') && e.z < 6.5 && this.tick % 30 === e.id % 30) { const u = this.nearestUnit(e.x); if (u) { u.skillT = Math.max(0, u.skillT - 1.2); this.ev.push({ t: 'drain', x: e.x, z: e.z, uid: u.uid }); } }
-      let v = e.speed * (1 - e.chill * (e.boss ? 0.5 : 1)) * (e.haste ? 1.35 : 1); if (T.includes('rage') && e.hp < e.max * 0.5) v *= 2;
+      let v = e.speed * (1 - e.chill * (e.boss ? 0.5 : 1)) * (e.haste ? 1.35 : 1) * (this.haz?.id === 'sand' && this.haz.warn <= 0 ? 1 - WEATHER_V.sandSlow : 1); if (T.includes('rage') && e.hp < e.max * 0.5) v *= 2;
       if (T.includes('charge') && !e.used && e.z < 8.5) { e.used = true; e.charge = 1.6; this.ev.push({ t: 'charge', x: e.x, z: e.z }); } if (e.charge > 0) { e.charge -= DT; v *= 3; }
       const reach = T.includes('spit') ? WALL + 2.4 : 0, stop = this.lineUp(e, fly, block);
       if (e.z > Math.max(stop, reach)) { const nz = Math.max(Math.max(stop, reach), e.z - v * DT * 0.92); e.z = nz; } 
@@ -391,7 +402,7 @@ export class Battle {
   damage(u: Unit | null, e: Enemy, n: number, o: { crit?: boolean; el?: string; dot?: boolean; skill?: boolean }): number {
     if (e.dead || n <= 0) return 0;
     if (!o.dot) {
-      if (e.shield > 0) { e.shield -= o.skill ? 2 : 1; e.hitAt = this.time; this.ev.push({ t: e.shield <= 0 ? 'unshield' : 'block', x: e.x, z: e.z }); return 0; }
+      if (e.shield > 0) { e.shield -= (o.skill ? 2 : 1) + Math.min(4, Math.floor(n / (e.max * 0.3))); e.hitAt = this.time; this.ev.push({ t: e.shield <= 0 ? 'unshield' : 'block', x: e.x, z: e.z }); return 0; }
       n = Math.max(n * 0.22, n - this.armorOf(e));
     }
     n *= 1 + e.vuln + (e.crack > 0 ? 0.15 : 0) + (e.tag > 0 ? e.tagV : 0) + (e.chill > 0 ? this.mods.chillVuln : 0); if (e.guard > 0) n *= 0.18;
@@ -458,14 +469,14 @@ export class Battle {
   }
   private act(u: Unit): void {
     if (u.seize > 0) { u.seize = Math.max(0, u.seize - DT); return; } if (u.stun > 0) { u.stun -= DT; return; }
-    if (this.wave >= 0 && this.enemies.length) u.skillT = Math.min(u.skillCd, u.skillT + DT);
+    if (this.wave >= 0 && this.enemies.length) u.skillT = Math.min(u.skillCd, u.skillT + DT * (hazAt(this, u.row * COLS + u.col) === 'wisp' ? WEATHER_V.wispSkill : 1));
     u.cd -= DT; if (u.cd > 0) return;
     if (u.skillT >= u.skillCd && castSkill(this, u)) { u.skillT = 0; u.castAt = this.time; u.cd = Math.min(0.6, u.period); this.ev.push({ t: 'cast', uid: u.uid, x: u.x, z: u.z, id: u.id }); return; }
     const e = this.find(u); if (!e) { u.cd = 0.08; return; }
     u.cd += u.period; if (u.cd < 0) u.cd = 0; u.swing = this.time; this.attack(u, e, 1); u.hits++;
     if (u.s.heal && u.hits % 20 === 0) this.heal(u.s.heal * (this.wallMax / 100)); if (u.def.role === 'guard' && u.hits % 4 === 0) this.push(e, 0.35);
     const twin = u.s.twin; for (let k = 0; k < Math.floor(twin) + (this.rngs.fight.chance(twin % 1) ? 1 : 0); k++) this.after(0.1 + k * 0.07, () => { if (!this.units.includes(u)) return; const f = e.dead ? this.find(u) : e; if (f) this.attack(u, f, 1); });
-    if (u.s.extra) { const o = this.enemies.filter((x) => x !== e && this.inRange(u, x)).sort((p, q) => Math.hypot(p.x - e.x, p.z - e.z) - Math.hypot(q.x - e.x, q.z - e.z)).slice(0, u.s.extra); for (const x of o) this.attack(u, x, 0.5); }
+    if (u.s.extra) { const o = this.enemies.filter((x) => x !== e && this.inRange(u, x)).sort((p, q) => Math.hypot(p.x - e.x, p.z - e.z) - Math.hypot(q.x - e.x, q.z - e.z)).slice(0, u.s.extra); for (const x of o) this.attack(u, x, 0.4); }
   }
   attack(u: Unit, e: Enemy, mult: number): void {
     const d = u.def, splash = Math.max(d.splash ?? 0, u.s.wide);

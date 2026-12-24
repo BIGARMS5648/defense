@@ -3,12 +3,15 @@ import { sub } from '../core/rng';
 import { ENEMY, type Affix } from './enemies';
 
 export type TileKind = 'power' | 'wind' | 'focus' | 'fortune' | 'lookout';
+/** 특별한 칸의 값. 규칙과 설명 글이 함께 쓴다. */
+export const TILE_V = { power: 0.45, wind: 0.4, focus: 0.35, fortune: 0.25, lookout: 0.2 };
+const pc = (x: number): string => `${Math.round(x * 100)}%`;
 export const TILES: Record<TileKind, { name: L; desc: L; icon: string; color: string }> = {
-  power: { name: ['양지바른 자리', 'Sunny Spot'], desc: ['공격력 +25%', 'Attack +25%'], icon: 'sun', color: '#ff8b4a' },
-  wind: { name: ['바람길', 'Breezeway'], desc: ['공격 속도 +20%', 'Attack speed +20%'], icon: 'wind-slap', color: '#67d3e8' },
-  focus: { name: ['명당', 'Auspicious Ground'], desc: ['스킬 대기 시간 -25%', 'Skill cooldown -25%'], icon: 'meditation', color: '#b98cf0' },
-  fortune: { name: ['소원 우물', 'Wishing Well'], desc: ['여기서 합치면 대박 확률 +15%', 'Merging here: jackpot +15%'], icon: 'well', color: '#ffd84a' },
-  lookout: { name: ['망루', 'Lookout'], desc: ['사거리 +1.5', 'Range +1.5'], icon: 'watchtower', color: '#8bd36a' },
+  power: { name: ['양지바른 자리', 'Sunny Spot'], desc: [`공격력 +${pc(TILE_V.power)}`, `Attack +${pc(TILE_V.power)}`], icon: 'sun', color: '#ff8b4a' },
+  wind: { name: ['바람길', 'Breezeway'], desc: [`공격 속도 +${pc(TILE_V.wind)}`, `Attack speed +${pc(TILE_V.wind)}`], icon: 'wind-slap', color: '#67d3e8' },
+  focus: { name: ['명당', 'Auspicious Ground'], desc: [`스킬 대기 시간 -${pc(TILE_V.focus)}`, `Skill cooldown -${pc(TILE_V.focus)}`], icon: 'meditation', color: '#b98cf0' },
+  fortune: { name: ['소원 우물', 'Wishing Well'], desc: [`여기서 합치면 대박 확률 +${pc(TILE_V.fortune)}`, `Merging here: jackpot +${pc(TILE_V.fortune)}`], icon: 'well', color: '#ffd84a' },
+  lookout: { name: ['망루', 'Lookout'], desc: [`사거리 +1.5, 공격력 +${pc(TILE_V.lookout)}`, `Range +1.5, attack +${pc(TILE_V.lookout)}`], icon: 'watchtower', color: '#8bd36a' },
 };
 export type GoalKind = 'clear' | 'wall' | 'star' | 'fusion' | 'summons' | 'time' | 'synergy' | 'level3' | 'nodismiss' | 'legend' | 'gold';
 export interface Goal { kind: GoalKind; n: number }

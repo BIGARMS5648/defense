@@ -17,7 +17,7 @@ export const ENEMIES: EnemyDef[] = [
   e('boomcactus', ['폭탄 선인장', 'Boom Cactus'], 'cactus', 40, 1.25, 14, 0, 2, 0.72, ['bomb'], 1, ['성벽에 닿으면 터진다. 오기 전에 잡아야 한다.', 'Explodes on the wall. Stop it early.'], [1, 0.35, 0.2, 0.55]),
   e('mushroom', ['포자 상담원', 'Spore Agent'], 'mushroom', 66, 0.78, 3, 0, 2, 0.8, ['spore'], 2, ['쓰러질 때 주변 괴물을 치료한다.', 'Heals nearby monsters when it falls.']),
   e('tree', ['고목 과장', 'Senior Stump'], 'tree', 190, 0.5, 8, 5, 5, 1.05, ['regen'], 2, ['느리지만 체력을 계속 회복한다. 독과 화상이 잘 통한다.', 'Slow but regenerates. Burn and poison work well.']),
-  e('alien', ['보라 심사역', 'Purple Auditor'], 'alien', 46, 1, 3, 0, 2, 0.74, ['shield'], 2, ['보호막이 처음 6번의 공격을 막는다. 빠른 공격으로 벗기자.', 'A shield blocks the first six hits. Use rapid attacks.']),
+  e('alien', ['보라 심사역', 'Purple Auditor'], 'alien', 46, 1, 3, 0, 2, 0.74, ['shield'], 2, ['보호막이 공격 5번을 막는다. 빠르거나 아주 센 공격으로 벗기자.', 'A shield blocks five hits. Very strong hits strip more, and so do rapid attacks.']),
   e('yeti', ['설산 추심팀', 'Yeti Collector'], 'yeti', 120, 0.75, 7, 2, 4, 0.95, ['charge', 'coldproof'], 3, ['가까워지면 돌진한다. 냉기가 통하지 않는다.', 'Charges when close. Immune to cold.']),
   e('alien_tall', ['네눈 팀장', 'Four-Eyed Lead'], 'alien_tall', 105, 0.8, 4, 0, 4, 0.95, ['haste'], 3, ['주변 괴물을 빠르게 만든다. 먼저 잡자.', 'Speeds up nearby monsters. Take it out first.']),
   e('cthulhu', ['심연 콜센터', 'Abyss Call Center'], 'cthulhu', 82, 1, 3, 0, 3, 0.84, ['fly', 'drain'], 3, ['날아다니며 용병의 스킬 게이지를 깎는다.', 'Flies and drains skill gauges.']),

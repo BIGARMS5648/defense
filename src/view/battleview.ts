@@ -1,3 +1,5 @@
+import { WEATHER, type WeatherId } from '../data/weather';
+import type { Hazard } from '../sim/weather';
 import { num, tr } from '../core/i18n';
 import { MERC, MODEL } from '../data/mercs';
 import { PALJA } from '../data/palja';
@@ -74,6 +76,7 @@ export class BattleView {
       case 'revive': this.puff(x, z, 5, 0.6, '#c9b8ff'); this.num(x, z, 0, { key: 'rv' + x, txt: tr(['부활', 'Revive']), col: '#c9b8ff', y: 1.2, size: 0.7 }); break;
       case 'glare': { const k = rgb('#ff6ad5'); P.add(this.A('beam'), x, 0.8, z, { mode: 2, x2: e.x2!, y2: 0.6, z2: -e.z2!, w: 0.22, life: 0.35, r: k.r, gg: k.g, b: k.b, add: 0.6 }); break; }
       case 'drain': { const u = this.b.unit(e.uid!); if (u) P.add(this.A('orb'), u.x, 0.7, -u.z, { vx: (x - u.x) / 0.5, vz: (z + u.z) / 0.5, vy: 0.5, life: 0.5, s0: 0.3, s1: 0.1, r: 0.6, gg: 0.5, b: 1, add: 0.3 }); break; }
+      case 'haz': { const d = WEATHER[e.id as WeatherId]; for (const i of e.cells ?? []) { const cx = unitX(i % COLS), cz = -Math.floor(i / COLS); if (e.id === 'icicle') { P.add(() => S.atlas.icon('icicles-aura', { fill: '#dff4ff' }), cx, 0.4, cz, { s0: 1.1, s1: 0.9, life: 0.35 }); this.sparks(cx, 0.4, cz, 10, '#dff4ff', 5, 0.4); this.ring(cx, cz, 0.9, '#bfe8ff'); } else if (e.id === 'lava') { this.sparks(cx, 0.3, cz, 12, '#ff8a2a', 6, 0.45); this.puff(cx, cz, 3, 0.6, '#5a3a3a'); } else { this.puff(cx, cz, 4, 0.7, d.color); this.ring(cx, cz, 0.8, d.color); } } if (e.id === 'icicle' || e.id === 'lava') S.shake(0.35); break; }
       case 'popup': this.puff(x, z, 9, 0.7, '#e8c98a'); S.shake(0.08); break;
       case 'charge': this.puff(x, z, 4, 0.6); this.icon('heavy-arrow', x, 1.6, z, { fill: '#ff6a5a', s: 0.6 }); break;
       case 'spit': { const q = rgb('#ff9a4a'); P.add(this.A('orb'), x, 1.1, z, { vx: 0, vz: (-WALL - z) / 0.35, vy: -1.6, life: 0.35, s0: 0.4, s1: 0.55, r: q.r, gg: q.g, b: q.b, add: 0.5, fade: 0.9 }); break; }
@@ -107,6 +110,11 @@ export class BattleView {
       case 'shieldburst': this.ring(x, z, r, '#d9d2c2', 0.5); this.puff(x, z, 10, 0.7, '#e8e2d4'); S.shake(0.3); break; case 'spore': this.disc(x, z, r, '#d77ac0', 0.5, 0.4); this.puff(x, z, 5, 0.7, '#f0c4e8'); break; case 'split': this.puff(x, z, 8, 0.8, '#b8f58a'); break; case 'evict': this.ring(x, z, r, '#8fd8ff', 0.6); S.shake(0.2); break; case 'dice': this.disc(x, z, r, '#ff6a5a', 0.35, 0.7); this.sparks(x, 0.5, z, 10, '#ffd23e', 5); break;
     }
   }
+  /** 날씨가 이어지는 동안 흩날리는 것들 */
+  private weather(h: Hazard, dt: number): void {
+    const P = this.p, q = rgb(WEATHER[h.id].color); if (h.id === 'sand') { if (P.r.chance(dt * 46)) P.add(this.A('puff'), P.r.range(-7, -4), P.r.range(0.2, 2.2), P.r.range(-13, 1), { vx: P.r.range(8, 12), vz: P.r.range(-0.6, 0.6), life: 1.2, s0: 0.5, s1: 1.7, a: 0.34, r: q.r, gg: q.g, b: q.b }); return; }
+    for (const i of h.cells) { if (!P.r.chance(dt * (h.id === 'lava' ? 9 : 5))) continue; const x = unitX(i % COLS) + P.r.range(-0.4, 0.4), z = -Math.floor(i / COLS) + P.r.range(-0.4, 0.4); if (h.id === 'fog') P.add(this.A('puff'), x, 0.25, z, { vx: P.r.range(-0.2, 0.2), vy: 0.25, life: 1.6, s0: 0.5, s1: 1.1, a: 0.42, r: q.r, gg: q.g, b: q.b }); else P.add(this.A(h.id === 'wisp' ? 'orb' : 'puff'), x, 0.2, z, { vy: P.r.range(0.8, 1.6), life: 0.9, s0: 0.24, s1: 0.06, r: q.r, gg: q.g, b: q.b, add: 0.6 }); }
+  }
   vis(u: Unit): UV { let v = this.us.get(u.uid); if (!v) this.us.set(u.uid, (v = { x: u.x, z: -u.z, y: 0, rot: 0, swing: u.swing, cast: u.castAt, act: '', actT: 9, idle: this.p.r.range(0, 3), born: this.clock, drop: false, pop: -9, idleT: 0, look: this.clock + 0.8 })); return v; }
 
   /** dt는 화면 시간, sdt는 게임 속도가 반영된 시간, k는 두 칸 사이의 위치 */
@@ -120,8 +128,11 @@ export class BattleView {
       G.push(A.shape('pad'), x, 0.02, z, 0.94, 0.94, { mode: 1, r: 1, g: 0.97, b: 0.86, a: (r + c) % 2 ? 0.2 : 0.28 });
       if (kind) { const q = rgb(TILES[kind].color); G.push(A.shape('pad'), x, 0.022, z, 0.94, 0.94, { mode: 1, ...q, a: 0.5 }); G.push(A.shape('padline'), x, 0.024, z, 0.98 + Math.sin(t * 3) * 0.02, 0.98 + Math.sin(t * 3) * 0.02, { mode: 1, ...q, a: 0.95 }); G.push(A.icon(TILES[kind].icon, { fill: '#ffffff' }), x, 0.026, z, 0.5, 0.5, { mode: 1, a: 0.85 }); }
       if (warn) { const p = 0.5 + 0.5 * Math.sin(t * 16); G.push(A.shape('pad'), x, 0.03, z, 0.98, 0.98, { mode: 1, r: 1, g: 0.2, b: 0.12, a: 0.35 + p * 0.4 }); }
+      const hz = b.haz && b.haz.cells.includes(i) ? b.haz : null;
+      if (hz) { const d = WEATHER[hz.id], q = rgb(hz.warn > 0 && !d.good ? '#ff3a24' : d.color), p = 0.5 + 0.5 * Math.sin(t * (hz.warn > 0 ? 12 : 3) + i); G.push(A.shape('pad'), x, 0.03, z, 0.98, 0.98, { mode: 1, ...q, a: hz.warn > 0 ? 0.25 + p * 0.4 : 0.6 + p * 0.2 }); G.push(A.icon(d.icon, { fill: '#ffffff' }), x, 0.034, z, 0.6, 0.6, { mode: 1, a: 0.9 }); }
       if (hot && (hand || this.aim?.unit)) G.push(A.shape('padline'), x, 0.032, z, 1.02, 1.02, { mode: 1, r: 1, g: 0.84, b: 0.3 });
     }
+    if (b.haz && b.haz.warn <= 0 && sdt > 0) this.weather(b.haz, sdt);
     // ── 용병
     const near = b.enemies.length > 0; const list: { u: Unit; v: UV }[] = [];
     for (const u of b.units) {

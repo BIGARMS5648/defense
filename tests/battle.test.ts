@@ -6,7 +6,9 @@ import { MERC, MERCS, ROSTER, START_ROSTER } from '../src/data/mercs';
 import { FUSED, PALJA, PALJAS } from '../src/data/palja';
 import { RELICS } from '../src/data/relics';
 import { ENEMIES, ENEMY } from '../src/data/enemies';
-import { REGIONS } from '../src/data/stages';
+import { REGIONS, TILE_V } from '../src/data/stages';
+import { Rng } from '../src/core/rng';
+import { expected } from '../tools/balance';
 
 const conf = (o: Partial<BattleConf> = {}): BattleConf => ({ seed: 7, stage: STAGE['1-4'], deck: START_ROSTER.map((id) => ({ id, lv: 1, perk: 0 as const })), kings: ['thunder', 'freeze'], hard: 0, ...o });
 const run = (b: Battle, s: number, bot?: Bot): void => { for (let i = 0; i < s * 30 && !b.over; i++) { bot?.think(b); b.step(); b.ev.length = 0; } };
@@ -45,7 +47,7 @@ describe('소환과 합성', () => {
     const b = quiet(), a = b.addUnit('pig', 5, 1, 0, []), c = b.addUnit('gambler', 5, 2, 0, []); expect(b.odds(a, c).find((x) => x.id === 'golden_chicken')?.p).toBeCloseTo(0.2, 5);
     const d = b.addUnit('pig', 4, 3, 0, []), e = b.addUnit('gambler', 4, 4, 0, []); expect(b.odds(d, e).some((x) => MERC[x.id].legend)).toBe(false);
   });
-  it('특별한 우물에서 합치면 대박 확률이 오른다', () => { const b = quiet({ stage: STAGE['2-4'] }); const u = b.addUnit('bee', 1, 2, 2, []); expect(b.jackpotChance(u) - b.jackpotChance()).toBeCloseTo(0.15, 6); });
+  it('특별한 우물에서 합치면 대박 확률이 오른다', () => { const b = quiet({ stage: STAGE['2-4'] }); const u = b.addUnit('bee', 1, 2, 2, []); expect(b.jackpotChance(u) - b.jackpotChance()).toBeCloseTo(TILE_V.fortune, 6); });
 });
 
 describe('팔자', () => {
@@ -91,10 +93,44 @@ describe('자리와 인연', () => {
   it('잠긴 칸은 금화로 연다', () => { const b = quiet(); b.gold = 25; expect(b.do({ k: 'unlock', c: 0, r: 1 })).toBe(true); expect(b.gold).toBe(0); expect(b.isOpen(0, 1)).toBe(true); });
 });
 
+describe('날씨', () => {
+  const at = (id: string): Battle => { const b = quiet({ stage: STAGE[id] }); b.wave = 2; b.waveTime = 0; b.spawn('slime', { z: 14 }).speed = 0; return b; };
+  const until = (b: Battle, f: () => boolean, s = 20): void => { for (let i = 0; i < s * 30 && !f(); i++) b.step(); expect(f()).toBe(true); };
+  it('첫 지역에는 날씨가 없다', () => { const b = at('1-4'); run(b, 25); expect(b.haz).toBe(null); });
+  it('고드름은 미리 알리고, 그 칸에 남은 용병만 언다', () => {
+    const b = at('4-1'), us = [1, 2, 3].map((c) => b.addUnit('gatekeeper', 1, c, 2, [])); until(b, () => !!b.haz); expect(b.haz!.id).toBe('icicle'); expect(b.haz!.warn).toBeGreaterThan(3); expect(b.haz!.cells.length).toBe(3);
+    expect(b.do({ k: 'move', a: us[0].uid, c: 5, r: 0 })).toBe(true); until(b, () => b.haz!.warn <= 0); expect(us[0].stun).toBe(0); expect(us[1].stun).toBeGreaterThan(3);
+  });
+  it('독안개 칸에서는 느려지고 나오면 돌아온다', () => {
+    const b = at('3-1'), u = b.addUnit('bee', 1, 3, 1, []); b.recompute(); const p = u.period; until(b, () => !!b.haz && b.haz.warn <= 0); b.recompute(); expect(b.haz!.cells).toContain(10); expect(u.period).toBeGreaterThan(p * 1.5);
+    const free = b.open.findIndex((o, i) => o && !b.haz!.cells.includes(i)); b.do({ k: 'move', a: u.uid, c: free % 7, r: Math.floor(free / 7) }); expect(u.period).toBeCloseTo(p, 5);
+  });
+  it('모래바람은 먼 사거리만 줄인다', () => { const b = at('2-1'), a = b.addUnit('arbalist', 1, 2, 0, []), g = b.addUnit('gatekeeper', 1, 3, 2, []); b.recompute(); const [ra, rg] = [a.range, g.range]; until(b, () => !!b.haz && b.haz.warn <= 0); b.recompute(); expect(a.range).toBeLessThan(ra * 0.8); expect(g.range).toBeCloseTo(rg, 5); });
+  it('도깨비불은 스킬을 빨리 채워 준다', () => { const b = at('5-1'), u = b.addUnit('chef', 1, 1, 0, []); until(b, () => !!b.haz && b.haz.warn <= 0); const i = b.haz!.cells[0]; b.do({ k: 'move', a: u.uid, c: i % 7, r: Math.floor(i / 7) }); u.skillT = 0; for (let k = 0; k < 30; k++) b.step(); expect(u.skillT).toBeGreaterThan(2.8); });
+  it('용암이 식기 전에는 그 칸에서 못 싸운다', () => { const b = at('6-1'); until(b, () => !!b.haz && b.haz.warn <= 0); const i = b.haz!.cells[1], u = b.addUnit('bee', 1, i % 7, Math.floor(i / 7), []); run(b, 2); expect(u.stun).toBeGreaterThan(0); until(b, () => !b.haz); run(b, 1); expect(u.stun).toBeLessThanOrEqual(0); });
+});
+
+describe('판단이 결과를 바꾼다', () => {
+  it('인연과 특별한 칸을 따지는 사람이 손 가는 대로 하는 사람보다 확실히 많이 이긴다', () => {
+    const rate = (skill: number): number => { let w = 0; for (let s = 0; s < 40; s++) { const i = [9, 15, 20, 26][s % 4], b = new Battle({ ...expected(i, new Rng(s * 91 + 11)), seed: s + 300, stage: { ...STAGES[i], hp: STAGES[i].hp * 2 }, hard: 0 }), bot = new Bot(skill); while (!b.over && b.time < 900) { bot.think(b); b.step(); b.ev.length = 0; } if (b.over === 'win') w++; } return w / 40; };
+    expect(rate(2)).toBeGreaterThan(rate(0) + 0.15);
+  }, 30000);
+});
+
+describe('소환 안전장치', () => {
+  it('근접만 셋 뽑았으면 네 번째는 원거리가 나온다', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const b = quiet({ seed, gold: 999, deck: [...['swordmaster', 'axeman', 'gatekeeper', 'panda', 'pickpocket', 'bandit_boss', 'bone_guard'], 'arbalist'].map((id) => ({ id, lv: 1, perk: 0 as const })) });
+      for (let i = 0; i < 4; i++) b.do({ k: 'summon' });
+      expect(b.units.some((u) => u.id === 'arbalist')).toBe(true);
+    }
+  });
+});
+
 describe('싸움', () => {
   const foe = (b: Battle, id: string, z = 5): ReturnType<Battle['spawn']> => { b.wave = 0; const e = b.spawn(id, { z, lane: 6 }); e.speed = 0; return e; };
   it('칼은 하늘을 나는 괴물에게 닿지 않지만 성벽에 붙으면 닿는다', () => { const b = quiet(), u = b.addUnit('swordmaster', 1, 3, 2, []); b.recompute(); const e = foe(b, 'bat', 4.9); expect(b.inRange(u, e)).toBe(false); e.z = WALL + 0.8; expect(b.inRange(u, e)).toBe(true); });
-  it('보호막은 여섯 번을 막고 벗겨진다', () => { const b = quiet(), e = foe(b, 'alien'); for (let i = 0; i < 6; i++) b.damage(null, e, 5, {}); expect(e.hp).toBe(e.max); b.damage(null, e, 5, {}); expect(e.hp).toBeLessThan(e.max); });
+  it('보호막은 약한 공격 다섯 번을 막고, 아주 센 공격에는 한꺼번에 벗겨진다', () => { const b = quiet(), e = foe(b, 'alien'), weak = e.max * 0.1; for (let i = 0; i < 5; i++) b.damage(null, e, weak, {}); expect(e.hp).toBe(e.max); b.damage(null, e, weak, {}); expect(e.hp).toBeLessThan(e.max); const f = foe(b, 'alien'); b.damage(null, f, f.max * 1.3, {}); expect(f.shield).toBeLessThanOrEqual(0); expect(f.hp).toBe(f.max); });
   it('해골은 한 번만 다시 일어난다', () => { const b = quiet(), e = foe(b, 'skull'); b.damage(null, e, 1e6, {}); expect(e.dead).toBe(false); b.damage(null, e, 1e6, {}); expect(e.dead).toBe(true); });
   it('도둑이 훔친 금화는 잡으면 돌아온다', () => { const b = quiet(); b.gold = 50; const e = foe(b, 'greendemon', WALL + 0.4); e.speed = 1; run(b, 3); expect(b.gold).toBeLessThan(50); const g = b.gold, st = e.stolen; b.kill(e, null); expect(b.gold).toBeGreaterThanOrEqual(g + st); });
   it('화상과 냉기가 만나면 증기가 터진다', () => { const b = quiet(), u = b.addUnit('pyro', 3, 3, 0, []); b.recompute(); const e = foe(b, 'tree'); b.hit(u, e, 0.1, { el: 'ice' }); b.hit(u, e, 0.1, { el: 'fire' }); expect(b.ev.some((v) => v.t === 'react' && v.id === 'steam')).toBe(true); });
