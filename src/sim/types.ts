@@ -48,7 +48,7 @@ export type Gimmick =
 export type Goal = { k: 'siege' } | { k: 'survive'; t: number } | { k: 'boss' } | { k: 'escort'; hp: number };
 export interface BattleConfig {
   seed: number; region: number; lanes: number; len: number; baseHp: number; enemyHp: number; power: { hp: number; atk: number };
-  waves: Wave[]; gim: Gimmick[]; flags: FlagDef[]; goal: Goal; deck: CardSpec[]; maestro: string[]; mods: ModSource[]; endless?: boolean;
+  waves: Wave[]; gim: Gimmick[]; flags: FlagDef[]; goal: Goal; deck: CardSpec[]; maestro: string[]; mods: ModSource[]; endless?: boolean; gate?: number;
 }
 
 export interface Sheet { atk: number; max: number; spd: number; aspd: number; range: number; dr: number; armor: number; crit: number; critDmg: number; leech: number; kbres: number; regen: number; dodge: number; thorns: number; bounty: number; sdur: number; sres: number; splash: number; vs: Partial<Record<Tag, number>>; hits: Extract<Eff, { k: 'hit' }>[]; ticks: Extract<Eff, { k: 'tick' }>[]; ons: Extract<Eff, { k: 'on' }>[]; flags: Set<Flag> }

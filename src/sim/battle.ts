@@ -43,7 +43,7 @@ export function createBattle(cfg: BattleConfig, content: Content): Battle {
   const grav = cfg.gim.some(g => g.k === 'lowgrav'); if (grav) rules.stackMax = Math.max(rules.stackMax, 5);
   const baseMax = Math.round(cfg.baseHp * rules.base);
   const b: Battle = {
-    cfg, content, rules, rng: new Rng(cfg.seed), tick: 0, t: 0, stacks: [], id: 1, groove: 70 + rules.start, lv: rules.startLv, gauge: 20, baseHp: baseMax, baseMax, enemyHp: cfg.enemyHp, enemyMax: cfg.enemyHp,
+    cfg, content, rules, rng: new Rng(cfg.seed), tick: 0, t: 0, stacks: [], id: 1, groove: 70 + rules.start, lv: rules.startLv, gauge: 20, baseHp: Math.max(1, Math.round(baseMax * (cfg.gate ?? 1))), baseMax, enemyHp: cfg.enemyHp, enemyMax: cfg.enemyHp,
     cards: cfg.deck.map(s => makeCard(s, content.pets[s.id], cfg.mods, rules)), flights: [], projs: [], teles: [], flags: cfg.flags.map(f => ({ ...f, owner: f.kind === 'grave' ? 1 : -1, prog: f.kind === 'grave' ? -1 : 0, t: (f.every ?? 0) * 0.5 })), events: [],
     stats: { deployed: 0, lost: 0, kills: 0, towers: 0, recipes: new Set(), maestro: 0, dealt: {}, maxFloors: 0, falls: 0, perfect: true, flags: 0, used: {} }, over: false, win: false,
     waves: cfg.waves.map(w => ({ w, next: w.at * TPS, left: w.n ?? 1, armed: w.hp === undefined, done: false })), pressure: 1, dirty: true, bossIn: false, bossDead: false,
