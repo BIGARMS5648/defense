@@ -2,13 +2,16 @@
 import { fork } from 'node:child_process';
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { STAGES } from '../../src/data/stages';
+import { STAGES, type StageDef } from '../../src/data/stages';
 const F = 'src/data/tuning.json', T = JSON.parse(readFileSync(F, 'utf8')), mode = process.argv[2] ?? 'stage', W = Math.min(4, cpus().length);
 const pool = <R,>(jobs: object[]) => new Promise<R[]>(res => { const out: R[] = []; let i = 0, live = 0; for (let k = 0; k < Math.min(W, jobs.length); k++) { const c = fork('tools/balance/worker.ts', { execArgv: ['--import', 'tsx'] }); live++; const next = () => { if (i < jobs.length) c.send(jobs[i++]); else { c.kill(); if (--live === 0) res(out); } }; c.on('message', m => { out.push(m as R); next(); }); next(); } });
 type SR = { id: string; hard: boolean; p: number; bm: number; win: number; t: number };
 async function stages(hard: boolean, n: number) {
-  const sel = process.argv[3]?.startsWith('r') ? STAGES.filter(s => s.region === +process.argv[3].slice(1)) : STAGES;
-  const r = await pool<SR>(sel.map(s => ({ k: 'stage', id: s.id, hard, n, lo: hard ? 1 : 0.4, hi: hard ? 40 : 16, target: hard ? 0.6 : s.region === 1 && s.n < 5 ? 0.97 : s.boss ? 0.72 : 0.85 })));
+  const a3 = process.argv[3] ?? 'all', sel = STAGES.filter(s => a3 === 'all' || a3 === 'r' + s.region || a3.split(',').includes(s.id));
+  // Difficulty targets: chance that the bots win at the level a player normally arrives with.
+  const goal = (s: StageDef) => hard ? (s.boss ? 0.55 : 0.65) : s.region === 1 ? (s.n < 4 ? 0.98 : s.boss ? 0.9 : 0.95) : (s.region === 2 ? 0.92 : 0.87) - (s.boss ? 0.1 : 0);
+  const r = await pool<SR>(sel.map(s => ({ k: 'stage', id: s.id, hard, off: n * 1000, p0: (hard ? T.hard : T.stage)[s.id] ?? 2, bm0: (hard ? T.hardBase : T.base)[s.id] ?? 1, target: goal(s) })));
+  if (!hard) for (const x of r) if (x.t) (T.time ??= {})[x.id] = Math.round(x.t / 5) * 5;
   for (const x of r) { (hard ? T.hard : T.stage)[x.id] = x.p; (hard ? T.hardBase : T.base)[x.id] = x.bm; }
   const by = (a: SR, b: SR) => STAGES.findIndex(s => s.id === a.id) - STAGES.findIndex(s => s.id === b.id); r.sort(by);
   console.log((hard ? 'HARD ' : 'STAGE ') + r.map(x => `${x.id} p${x.p.toFixed(2)} b${x.bm.toFixed(1)} w${Math.round(x.win * 100)} t${Math.round(x.t)}`).join(' | '));
@@ -25,5 +28,5 @@ async function league(rounds: number) {
   }
   for (const [id, m] of Object.entries(mult)) T.pet[id] = +Math.min(1.9, Math.max(0.55, (T.pet[id] ?? 1) * m)).toFixed(3);
 }
-const t0 = Date.now(); if (mode === 'stage') await stages(false, +(process.argv[4] ?? 12)); if (mode === 'hard') await stages(true, 10); if (mode === 'league') await league(+(process.argv[3] ?? 4));
+const t0 = Date.now(); if (mode === 'stage') await stages(false, +(process.argv[4] ?? 1)); if (mode === 'hard') await stages(true, +(process.argv[4] ?? 1)); if (mode === 'league') await league(+(process.argv[3] ?? 4));
 writeFileSync(F, JSON.stringify(T, null, 1)); console.log('sec', ((Date.now() - t0) / 1000).toFixed(1));

@@ -118,7 +118,7 @@ const ROWS: Row[][] = [[
 export const STAGES: StageDef[] = ROWS.flatMap((rows, r) => rows.map((x, i): StageDef => {
   const [ko, en, lanes, theme, foes, star, o = {}] = x, len = o.len ?? (lanes === 1 ? 32 : 34), [sk, sv] = star.split(' ');
   const flags: FlagDef[] = [...(o.f ?? []).map(([lane, p]) => ({ lane, x: Math.round(len * p), kind: 'stage' as const, v: 3 })), ...(o.lantern ?? []).map(([lane, p]) => ({ lane, x: Math.round(len * p), kind: 'lantern' as const })), ...(o.grave ?? []).map(([lane, p, spawn]) => ({ lane, x: Math.round(len * p), kind: 'grave' as const, spawn, every: 16 }))];
-  return { id: `${r + 1}-${i + 1}`, region: r + 1, n: i + 1, name: L(ko, en), lanes, len, theme, foes: foes.split(' '), goal: o.goal ?? { k: 'siege' }, gim: o.g ?? [], flags, pet: o.pet, boss: o.boss, star: [sk as StarKind, +sv] };
+  return { id: `${r + 1}-${i + 1}`, region: r + 1, n: i + 1, name: L(ko, en), lanes, len, theme, foes: foes.split(' '), goal: o.goal ?? { k: 'siege' }, gim: o.g ?? [], flags, pet: o.pet, boss: o.boss, star: [sk as StarKind, sk === 'time' ? (tuning as { time?: Record<string, number> }).time?.[`${r + 1}-${i + 1}`] ?? +sv : +sv] };
 }));
 export const STAGE: Record<string, StageDef> = Object.fromEntries(STAGES.map(s => [s.id, s]));
 export const stageIndex = (s: StageDef) => (s.region - 1) * 10 + s.n - 1;

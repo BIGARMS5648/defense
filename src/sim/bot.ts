@@ -2,7 +2,7 @@
 import { MAESTRO_SPEC, canDeploy, deploy, grooveCap, levelCost, upgradeStage, useMaestro, type Battle } from './battle';
 import type { Card, Section, Stack } from './types';
 export interface Policy { stack: number; greed: number; push: number }
-export const POLICIES: Policy[] = [{ stack: 1, greed: 1, push: 0.5 }, { stack: 0.55, greed: 0.7, push: 0.8 }, { stack: 1, greed: 1.3, push: 0.3 }];
+export const POLICIES: Policy[] = [{ stack: 1, greed: 1, push: 0.5 }, { stack: 0.55, greed: 0.7, push: 0.8 }, { stack: 1, greed: 1.3, push: 0.3 }, /* novice: stacks by accident, upgrades late */ { stack: 0.35, greed: 0.45, push: 0.8 }];
 const dps = (c: Card) => c.attack ? c.atk * (c.attack.hits ?? 1) / (c.attack.cd + c.attack.wind) * (1 + (c.attack.aoe ?? 0) * 0.5) : 0;
 const ranged = (c: Card) => (c.attack?.range ?? 0) >= 3;
 

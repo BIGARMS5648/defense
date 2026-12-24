@@ -1,6 +1,6 @@
 // Deterministic battle core. No DOM, no three.js: the renderer, the bots and the tests all drive this same code.
 import { Rng } from './rng';
-import { BAD, RULES, type Act, type BattleConfig, type BattleEvent, type BattleStats, type Card, type CardSpec, type Cond, type DeployFail, type Eff, type FlagState, type Flight, type L10n, type PetDef, type Proj, type Rules, type Sheet, type Stack, type StatusId, type Telegraph, type Unit, type UnitDef, type Wave } from './types';
+import { BAD, RULES, type Act, type BattleConfig, type BattleEvent, type BattleStats, type Card, type CardSpec, type Cond, type DeployFail, type Eff, type FlagState, type Flight, type L10n, type PetDef, type Proj, type Rules, type Section, type Sheet, type Stack, type StatusId, type Telegraph, type Unit, type UnitDef, type Wave } from './types';
 
 export const DT = 1 / 30, TPS = 30;
 export interface RecipeDef { id: string; name: L10n; need: string[]; ordered?: boolean; eff: Eff[]; desc?: L10n; tier?: number }
@@ -13,7 +13,7 @@ export const MAESTRO_SPEC: Record<string, { cost: number; target: 'none' | 'lane
 export interface WaveState { w: Wave; next: number; left: number; armed: boolean; done: boolean }
 export interface Battle {
   cfg: BattleConfig; content: Content; rules: Rules; rng: Rng; tick: number; t: number; stacks: Stack[]; id: number; groove: number; lv: number; gauge: number;
-  baseHp: number; baseMax: number; enemyHp: number; enemyMax: number; cards: Card[]; flights: Flight[]; projs: Proj[]; teles: Telegraph[]; flags: FlagState[]; events: BattleEvent[];
+  baseHp: number; baseMax: number; bell: boolean; enemyHp: number; enemyMax: number; cards: Card[]; flights: Flight[]; projs: Proj[]; teles: Telegraph[]; flags: FlagState[]; events: BattleEvent[];
   stats: BattleStats; over: boolean; win: boolean; waves: WaveState[]; pressure: number; dirty: boolean; bossIn: boolean; bossDead: boolean; gim: { tide: boolean; storm: boolean; fog: number; grav: boolean }; kills: number; foeEff: Eff[];
 }
 /** Rules that add up across sources; every other rule multiplies. */
@@ -43,14 +43,14 @@ export function createBattle(cfg: BattleConfig, content: Content): Battle {
   const grav = cfg.gim.some(g => g.k === 'lowgrav'); if (grav) rules.stackMax = Math.max(rules.stackMax, 5);
   const baseMax = Math.round(cfg.baseHp * rules.base);
   const b: Battle = {
-    cfg, content, rules, rng: new Rng(cfg.seed), tick: 0, t: 0, stacks: [], id: 1, groove: 70 + rules.start, lv: rules.startLv, gauge: 20, baseHp: Math.max(1, Math.round(baseMax * (cfg.gate ?? 1))), baseMax, enemyHp: cfg.enemyHp, enemyMax: cfg.enemyHp,
+    cfg, content, rules, rng: new Rng(cfg.seed), tick: 0, t: 0, stacks: [], id: 1, groove: 70 + rules.start, lv: rules.startLv, gauge: 20, baseHp: Math.max(1, Math.round(baseMax * (cfg.gate ?? 1))), baseMax, bell: (cfg.gate ?? 1) < 0.5, enemyHp: cfg.enemyHp, enemyMax: cfg.enemyHp,
     cards: cfg.deck.map(s => makeCard(s, content.pets[s.id], cfg.mods, rules)), flights: [], projs: [], teles: [], flags: cfg.flags.map(f => ({ ...f, owner: f.kind === 'grave' ? 1 : -1, prog: f.kind === 'grave' ? -1 : 0, t: (f.every ?? 0) * 0.5 })), events: [],
     stats: { deployed: 0, lost: 0, kills: 0, towers: 0, recipes: new Set(), maestro: 0, dealt: {}, maxFloors: 0, falls: 0, perfect: true, flags: 0, used: {} }, over: false, win: false,
     waves: cfg.waves.map(w => ({ w, next: w.at * TPS, left: w.n ?? 1, armed: w.hp === undefined, done: false })), pressure: 1, dirty: true, bossIn: false, bossDead: false,
     gim: { tide: false, storm: false, fog: cfg.gim.reduce((s, g) => g.k === 'fog' ? g.v : s, 0), grav }, kills: 0, foeEff: cfg.mods.filter(m => m.foe).flatMap(m => m.eff ?? []),
   };
   if (cfg.goal.k === 'escort') {
-    const def: UnitDef = { id: 'cart', name: { ko: '공연 수레', en: 'Show Cart' }, hp: cfg.goal.hp, atk: 0, spd: 0.75, kb: 0, size: 1.6 };
+    const def: UnitDef = { id: 'cart', name: { ko: '공연 수레', en: 'Show Cart' }, hp: cfg.goal.hp, atk: 0, spd: 0.4, kb: 0, size: 1.6 };
     const st = newStack(b, 0, Math.floor(cfg.lanes / 2), 1.5, [newUnit(b, def, -1, 0, cfg.goal.hp)]); st.cart = true;
   }
   return b;
@@ -122,14 +122,20 @@ function refresh(b: Battle) {
   for (const st of b.stacks) st.dirty = false; b.dirty = false;
 }
 
+/** Best combo for a tower listed bottom → top. The longest recipe wins; exact-order recipes beat loose ones. */
+export function findRecipe(list: RecipeDef[], ids: string[]): RecipeDef | undefined {
+  if (ids.length < 2) return undefined;
+  const has = (r: RecipeDef) => { if (r.ordered) return ids.some((_, i) => r.need.every((x, k) => ids[i + k] === x)); const pool = [...ids]; return r.need.every(x => { const i = pool.indexOf(x); if (i < 0) return false; pool.splice(i, 1); return true; }); };
+  return list.filter(has).sort((x, y) => y.need.length - x.need.length || Number(y.ordered ?? 0) - Number(x.ordered ?? 0))[0];
+}
+export const harmonyOf = (se: Section[]): 'unison' | 'chord' | null => { const k = new Set(se).size; return se.length < 3 ? null : k === 1 ? 'unison' : k === se.length || k === 5 ? 'chord' : null; };
 function combo(b: Battle, st: Stack) {
-  if (st.team !== 0) return; const ids = st.units.map(u => u.def.id).filter(i => i !== 'cart'), prev = st.recipe, n = ids.length;
-  const has = (r: RecipeDef) => r.ordered ? ids.some((_, i) => r.need.every((x, k) => ids[i + k] === x)) : (() => { const pool = [...ids]; return r.need.every(x => { const i = pool.indexOf(x); if (i < 0) return false; pool.splice(i, 1); return true; }); })();
-  st.recipe = n >= 2 ? b.content.recipes.filter(has).sort((x, y) => y.need.length - x.need.length || Number(y.ordered ?? 0) - Number(x.ordered ?? 0))[0]?.id ?? null : null;
+  if (st.team !== 0) return; const ids = st.units.map(u => u.def.id).filter(i => i !== 'cart'), prev = st.recipe;
+  st.recipe = findRecipe(b.content.recipes, ids)?.id ?? null;
   if (st.recipe && st.recipe !== prev) { b.stats.recipes.add(st.recipe); b.events.push({ t: 'recipe', id: st.recipe, stack: st.id, lane: st.lane, x: st.x }); for (const u of st.units) heal(b, st, u, u.c.max * 0.15); }
-  const se = st.units.filter(u => u.def.sect).map(u => u.def.sect), h = se.length >= 3 ? (new Set(se).size === 1 ? 'unison' : new Set(se).size === se.length || new Set(se).size === 5 ? 'chord' : null) : null;
+  const h = harmonyOf(st.units.flatMap(u => u.def.sect ? [u.def.sect] : []));
   if (h && h !== st.harmony) b.events.push({ t: 'harmony', k: h, stack: st.id }); st.harmony = h;
-  b.stats.maxFloors = Math.max(b.stats.maxFloors, n); st.dirty = b.dirty = true;
+  b.stats.maxFloors = Math.max(b.stats.maxFloors, ids.length); st.dirty = b.dirty = true;
 }
 
 // ───────────────────────── combat primitives ─────────────────────────
@@ -214,9 +220,14 @@ function hitStack(b: Battle, st: Stack, dmg: number, layer: 'low' | 'high' | 'al
   const roll = () => b.rng.chance(src.c.crit), us = st.units.filter(u => u.hp > 0); if (!us.length) return;
   if (layer === 'all') for (const u of us) hurt(b, st, u, dmg * 0.75, src, roll()); else { const u = layer === 'high' ? us[us.length - 1] : us[0]; hurt(b, st, u, dmg, src, roll()); if (src.c.splash > 0) for (const o of b.stacks) if (o.team === st.team && o !== st && o.lane === st.lane && Math.abs(o.x - st.x) < 2 && o.units[0]?.hp > 0) hurt(b, o, o.units[0], dmg * src.c.splash, src, false, false); }
 }
+/** Bremen's gate bell: the first time the gate drops below half, it rings once, shoves every foe back and pays a little groove. */
+function ringBell(b: Battle) {
+  b.bell = true; b.baseHp = Math.max(b.baseHp, b.baseMax * 0.15); gain(b, 60); b.gauge = Math.min(100, b.gauge + 35);
+  for (const s of b.stacks) if (s.team === 1) { knock(b, s, 5, true); for (const u of s.units) if (u.hp > 0) addStatus(b, s, u, 'stun', 2); } b.events.push({ t: 'bell' });
+}
 function hitBase(b: Battle, team: 0 | 1, dmg: number, lane: number) {
   if (team === 1) { if (b.cfg.goal.k === 'survive') return; const lock = b.cfg.goal.k === 'boss' && !b.bossDead; b.enemyHp = Math.max(lock ? 1 : -1e9, b.enemyHp - dmg); }
-  else { b.baseHp -= dmg; b.stats.perfect = false; }
+  else { b.baseHp -= dmg; b.stats.perfect = false; if (!b.bell && b.baseHp < b.baseMax * 0.5) ringBell(b); }
   b.events.push({ t: 'base', team, v: dmg, lane });
 }
 const canAir = (st: Stack, u: Unit, i: number) => st.team === 1 || st.fly || i >= 1 || !!u.attack?.air || u.c.flags.has('antiAir');

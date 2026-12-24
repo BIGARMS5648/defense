@@ -67,8 +67,17 @@ export const RELICS: RelicDef[] = [
 ];
 export const RELIC: Record<string, RelicDef> = Object.fromEntries(RELICS.map(r => [r.id, r]));
 
+const PIC: Record<string, string> = {
+  e_forte: 'md/weapon-sword', e_body: 'fo/pumpkin-basic', e_allegro: 'fo/pepper', e_andante: 'fo/cup-tea', e_presto: 'ho/sled', e_tip: 'md/coin',
+  e_warmup: 'fo/cup-coffee', e_groove: 'fo/cocktail', e_stagehand: 'su/tool-hammer', e_gate: 'ca/gate', e_drum: 'md/barrel', e_string: 'mc/weapon-bow',
+  e_wind: 'pi/bottle-large', e_key: 'fo/chocolate', e_vocal: 'fo/ice-cream', e_crescendo: 'ca/tower-square', e_solo: 'ma/trophy', e_stomp: 'td/weapon-ammo-boulder',
+  e_feedback: 'sp/satelliteDish', e_vibrato: 'na/crops_wheatStageB', e_glissando: 'ho/candy-cane-red', e_hot: 'su/campfire-pit', e_toxic: 'md/potion', e_cool: 'ho/snowflake-a',
+  e_staccato: 'mc/weapon-arrow', e_reverb: 'sp/machine_wireless', e_leech: 'na/flower_redA', e_baton: 'fo/chopstick', e_discount: 'fo/pizza-box', e_podium: 'ma/block',
+  e_bigband: 'ho/train-locomotive', e_join: 'fo/donut-sprinkles', e_kill: 'fo/cake-birthday', e_boss: 'gy/pumpkin-carved', e_fourth: 'fo/burger-cheese-double', e_immortal: 'ma/statue',
+  e_pierce: 'mc/weapon-spear', e_maestro: 'fo/whisk', e_encore: 'ho/present-a-cube', e_metal: 'pi/cannon', e_unison: 'fo/cherries', e_rich: 'md/chest',
+};
 /** Run-only boons drafted on the World Tour. They stack, so numbers are bolder than relics. */
-const E = (id: string, tier: 1 | 2 | 3, ko: string, en: string, o: Partial<RelicDef>): RelicDef => ({ id, tier, name: L(ko, en), model: '', ...o });
+const E = (id: string, tier: 1 | 2 | 3, ko: string, en: string, o: Partial<RelicDef>): RelicDef => ({ id, tier, name: L(ko, en), model: PIC[id], ...o });
 export const ENCORES: RelicDef[] = [
   E('e_forte', 1, '포르테', 'Forte', { eff: [st('atk', 0.18)] }), E('e_body', 1, '울림통', 'Resonant Body', { eff: [st('hp', 0.22)] }), E('e_allegro', 1, '알레그로', 'Allegro', { eff: [st('aspd', 0.14)] }),
   E('e_andante', 1, '안단테', 'Andante', { eff: [st('dr', 0.08), st('regen', 0.008)] }), E('e_presto', 1, '프레스토', 'Presto', { eff: [st('spd', 0.25), st('atk', 0.06)] }), E('e_tip', 1, '팁 상자', 'Tip Jar', { rules: { bounty: 1.4 } }),

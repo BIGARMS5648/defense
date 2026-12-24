@@ -64,6 +64,10 @@ describe('동물탑 전투 코어', () => {
   });
   it('두 성문이 같은 틱에 무너지면 승리로 처리한다', () => { const b = make(); b.baseHp = 0; b.enemyHp = 0; step(b); expect(b.over).toBe(true); expect(b.win).toBe(true); });
   it('혼자 두면 성문이 무너져 패배한다', () => { const b = make({ waves: [{ id: 'killer', at: 0 }] }); tick(b, 60); expect(b.over).toBe(true); expect(b.win).toBe(false); });
+  it('성문 종은 반피 아래로 떨어질 때 한 번만 울려 적을 밀어내고, 그 한 방에는 무너지지 않는다', () => {
+    const b = make({ waves: [{ id: 'killer', at: 0 }] }); let bells = 0, x = 0; for (let i = 0; i < 1800 && !b.over; i++) { const g = b.groove; step(b); if (drain(b).some(e => e.t === 'bell')) { bells++; expect(b.baseHp).toBeGreaterThan(0); expect(b.groove).toBeGreaterThan(g); x = b.stacks.find(s => s.team === 1)!.x; tick(b, 1); expect(b.stacks.find(s => s.team === 1)!.x).toBeGreaterThan(x); } }
+    expect(bells).toBe(1); expect(b.over).toBe(true); expect(b.win).toBe(false);
+  });
   it('버티기와 호위 목표', () => {
     const s = make({ goal: { k: 'survive', t: 5 } }); tick(s, 6); expect(s.win).toBe(true);
     const e = make({ goal: { k: 'escort', hp: 300 }, len: 12 }); tick(e, 40); expect(e.win).toBe(true);

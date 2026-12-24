@@ -76,7 +76,7 @@ export type BattleEvent =
   | { t: 'base'; team: 0 | 1; v: number; lane: number } | { t: 'status'; stack: number; uid: number; st: StatusId }
   | { t: 'flag'; i: number; owner: -1 | 0 | 1 } | { t: 'tele'; tg: Telegraph } | { t: 'bossact'; a: BossActKind; stack: number; lane: number; x: number } | { t: 'boss'; def: string; stack: number }
   | { t: 'maestro'; id: string; lane: number; stack: number; x: number } | { t: 'groove'; v: number; stack: number } | { t: 'level'; lv: number } | { t: 'gim'; k: string; on: boolean; lane?: number; x?: number }
-  | { t: 'wave'; id: string; lane: number } | { t: 'end'; win: boolean };
+  | { t: 'bell' } | { t: 'wave'; id: string; lane: number } | { t: 'end'; win: boolean };
 
 export interface BattleStats { deployed: number; lost: number; kills: number; towers: number; recipes: Set<string>; maestro: number; dealt: Record<string, number>; maxFloors: number; falls: number; perfect: boolean; flags: number; used: Record<string, number> }
 export type DeployFail = 'cooldown' | 'groove' | 'full' | 'cap' | 'range' | 'gone' | 'over';
