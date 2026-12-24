@@ -1,0 +1,7 @@
+// 검토용 저장: 원정을 n판 깬 상태
+export function saveAt(n, o = {}) {
+  const ids = []; for (let r = 1; r <= 6; r++) for (let i = 1; i <= 6; i++) ids.push(`${r}-${i}`);
+  const roster = ['gatekeeper', 'swordmaster', 'arbalist', 'axeman', 'penguin', 'pyro', 'pig', 'bee', 'chef', 'panda', 'bomber', 'volt', 'bone_mage', 'bone_guard', 'gambler', 'rune', 'debt_knight', 'pickpocket', 'bone_archer', 'pawnbroker', 'tutor', 'loanshark', 'bandit_boss', 'bone_blade'];
+  const lv = Math.min(10, 1 + Math.floor(n / 4)), have = roster.slice(0, Math.min(24, 8 + Math.ceil(n * 0.5)));
+  return { v: 1, coin: 60 + n * 45, letter: Math.floor(n / 6) * 2, mercs: Object.fromEntries(have.map((x, i) => [x, { lv: i < 8 ? lv : Math.max(1, lv - 2), perk: lv >= 5 ? 1 : 0 }])), decks: [roster.slice(0, 8), [], []], deck: 0, kings: ['thunder', 'freeze'], stages: Object.fromEntries(ids.slice(0, n).map((x, i) => [x, { goals: i % 3 ? 7 : 3, best: 80, hard: 0 }])), town: n > 3 ? { mason: 2, gym: 2, vault: 1 } : {}, stats: { wins: n, merges: n * 24 }, ach: n ? ['first_win'] : [], seen: ['tut', 'tip:charm', 'tip:relic', 'tip:tile', 'tip:fly', 'tip:armor', 'tip:aim', 'tip:lock', 'tip:swap', 'tip:grudge', 'enemy:slime', 'enemy:bat', 'enemy:cactus', 'enemy:greendemon'], story: ids.flatMap((x) => [`open:${x}`, `won:${x}`]), offers: [], endless: 0, daily: { day: '', score: 0, done: false }, recent: [], settings: { lang: 'ko', music: 0.7, sfx: 0.8, shake: 1, numbers: true, flash: true, speed: 1, quality: 1, fullscreen: false, autoPause: false }, run: null, created: 0, ...o };
+}

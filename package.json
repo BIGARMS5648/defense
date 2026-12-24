@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "assets": "node tools/assets/build.mjs",
+    "icons": "node tools/assets/icons.mjs",
+    "portraits": "node tools/assets/portraits.mjs",
     "tune": "node tools/tune.mjs",
     "desktop": "npm run build && electron .",
     "dist:win": "npm run build && electron-builder --win dir",

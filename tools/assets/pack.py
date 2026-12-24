@@ -48,7 +48,7 @@ PAL = {
     'bone_mage': [BONE, cloth(CAPE, .76, .9, 1.4)],
     'bone_blade': [BONE, cloth(CAPE, .02, 1.1, 1.3)],
 }
-TEX = {'chicken': [('all', None, 1.35, 1.25)], 'deer': [('all', .46, 1.0, 1.3)], 'ghost': [('all', None, 1.0, 1.15)], 'pig': [('all', .94, 1.15, 1.35)], 'penguin': [('grey', .61, .42, 1.25)], 'crab': [('all', .02, 1.0, 1.25)], 'demon': [('all', None, .95, 1.3)], 'tree': [('all', None, 1.0, 1.35)], 'cthulhu': [('all', None, .95, 1.3)], 'bat': [('all', .72, 1.5, 1.45)], 'greendemon': [('all', None, .95, 1.15)], 'alien': [('all', None, .85, 1.35)], 'drake': [('all', .09, 1.0, 1.2)]}
+TEX = {'chicken': [('all', None, 1.35, 1.25)], 'deer': [('all', .46, 1.0, 1.3)], 'ghost': [('all', None, 1.0, 1.15)], 'pig': [('all', .94, .8, 1.5)], 'penguin': [('grey', .61, .42, 1.25)], 'crab': [('all', .02, 1.0, 1.25)], 'demon': [('all', None, .95, 1.3)], 'tree': [('all', None, 1.0, 1.35)], 'cthulhu': [('all', None, .95, 1.3)], 'bat': [('all', .72, 1.5, 1.45)], 'greendemon': [('all', None, .95, 1.15)], 'alien': [('all', None, .85, 1.35)], 'drake': [('all', .09, 1.0, 1.2)]}
 
 def recolor(c, ops):
     c = c.copy()
@@ -94,7 +94,7 @@ for name, s in spec.items():
     if textured:
         e['uv'] = put(U[first].astype(np.float16)); im = Image.open(s['tex']).convert('RGB').resize((256, 256), Image.LANCZOS)
         a = np.asarray(im, dtype=np.float32).reshape(-1, 3) / 255
-        a = recolor(a, [('all', None, 1.28, 1.42)] + TEX.get(name, [])); a = np.clip(np.power(a, .86), 0, 1)
+        a = recolor(a, [('all', None, 1.28, 1.42)] + TEX.get(name, [])); a = np.clip(np.power(a, .7), 0, 1)
         Image.fromarray((a.reshape(256, 256, 3) * 255).astype(np.uint8)).save(f'{out}/t_{name}.webp', quality=88); e['tex'] = f't_{name}.webp'
     if not stat:
         e['ji'] = put(J[first].astype(np.uint8)); e['jw'] = put(w[first].astype(np.uint8))
