@@ -1,19 +1,23 @@
 {
-  "name": "defense",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "bremen-tumble",
+  "version": "0.9.0",
+  "description": "와르르 브레멘 — stack-the-animals defense game",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "test": "vitest run",
+    "assets": "node tools/assets/fetch.mjs && node tools/assets/build.mjs",
+    "tune": "tsx tools/balance/tune.ts stage",
+    "tune:hard": "tsx tools/balance/tune.ts hard",
+    "tune:league": "tsx tools/balance/tune.ts league"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BIGARMS5648/defense.git"
   },
-  "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
@@ -36,5 +40,7 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
-  }
+  },
+  "type": "module",
+  "private": true
 }

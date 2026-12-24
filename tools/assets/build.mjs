@@ -22,7 +22,7 @@ const KITS = [
   ['ho', 'holiday-kit', /^(?!cabin-(corner|overhang)|hanukkah|kwanzaa|festivus|trainset)/],
   ['su', 'survival-kit', /^(barrel|bedroll|box|campfire|chest|fence|signpost|structure|tent|tool|workbench|bucket|resource)/],
   ['na', 'nature-kit', /^(bridge_(stone|wood)$|campfire|cactus|crops_(wheat|corn|bamboo)|crop_|fence_(simple|planks|gate)$|flower|grass|lily|log|mushroom|plant|rock_(large|small|tall)[A-F]$|stone_(large|small|tall)[A-F]$|statue|stump|tree|cliff_(block|large|top|half)_(rock|stone)$|sign|path_stone)/],
-  ['fo', 'food-kit', /^(apple|avocado|bacon|banana|barrel|bread|broccoli|burger|cabbage|cake|candy|carrot|cheese|cherries|chocolate|cocktail|coconut|cookie|corn|croissant|cup|donut|egg|eggplant|fries|frappe|ginger|grapes|honey|hot-dog|ice-cream|lemon|lollypop|muffin|mushroom|orange|pancakes|pear|pie|pineapple|pizza|popsicle|pudding|pumpkin|rolling|sandwich|soda|strawberry|sundae|taco|tomato|waffle|watermelon|whipped|whisk|turkey|loaf|utensil|frying|pot|plate|chopstick|sushi|pepper)/],
+  ['fo', 'food-kit', /^(bottle|can|apple|avocado|bacon|banana|barrel|bread|broccoli|burger|cabbage|cake|candy|carrot|cheese|cherries|chocolate|cocktail|coconut|cookie|corn|croissant|cup|donut|egg|eggplant|fries|frappe|ginger|grapes|honey|hot-dog|ice-cream|lemon|lollypop|muffin|mushroom|orange|pancakes|pear|pie|pineapple|pizza|popsicle|pudding|pumpkin|rolling|sandwich|soda|strawberry|sundae|taco|tomato|waffle|watermelon|whipped|whisk|turkey|loaf|utensil|frying|pot|plate|chopstick|sushi|pepper)/],
   ['sp', 'space-kit-remade', /^(alien|astronaut|barrel|bones|craft|crater|hangar|machine|meteor|rock|rover|satellite|structure|supports|turret|weapon|pipe_(ring|straight|corner|support)|rocket|gate|chimney|platform_(large|small|center))/],
 ];
 

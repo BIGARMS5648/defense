@@ -1,0 +1,5 @@
+# 밸런스 기록 (봇 리그)
+- league round 1: win 46.3% spread 28.0pt | hog 22, panda 17, caterpillar 4, pig 4, cat 2, donkey 1, elephant 1, bunny -0, dog -1, wolf -2, cow -2, snowtiger -2, monkey -2, fox -3, giraffe -3, chick -3, lion -3, bee -3, penguin -3, crow -3, unicorn -4, fish -4, parrot -4, tiger -6
+- league round 2: win 37.7% spread 18.9pt | panda 14, pig 6, caterpillar 5, hog 3, elephant 2, dog 2, donkey 1, chick 1, cat 0, parrot -0, bunny -0, fish -0, lion -0, monkey -1, penguin -2, cow -3, tiger -3, crow -3, bee -3, unicorn -3, giraffe -4, snowtiger -4, fox -4, wolf -5
+- league round 3: win 33.5% spread 12.7pt | pig 8, hog 7, panda 6, elephant 4, donkey 2, parrot 1, fish 1, bunny 0, caterpillar 0, dog -0, lion -0, penguin -0, crow -1, giraffe -1, fox -1, snowtiger -2, monkey -2, chick -2, cow -2, tiger -3, cat -4, bee -4, wolf -4, unicorn -4
+- league round 4: win 32.5% spread 13.2pt | caterpillar 8, pig 8, panda 7, elephant 6, fox 2, lion 1, dog 1, hog 1, penguin 1, monkey 0, chick 0, cat -0, donkey -0, snowtiger -1, fish -2, cow -2, parrot -2, bunny -2, wolf -4, giraffe -4, bee -4, unicorn -4, crow -4, tiger -5

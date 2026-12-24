@@ -14,7 +14,7 @@ export interface WaveState { w: Wave; next: number; left: number; armed: boolean
 export interface Battle {
   cfg: BattleConfig; content: Content; rules: Rules; rng: Rng; tick: number; t: number; stacks: Stack[]; id: number; groove: number; lv: number; gauge: number;
   baseHp: number; baseMax: number; enemyHp: number; enemyMax: number; cards: Card[]; flights: Flight[]; projs: Proj[]; teles: Telegraph[]; flags: FlagState[]; events: BattleEvent[];
-  stats: BattleStats; over: boolean; win: boolean; waves: WaveState[]; pressure: number; dirty: boolean; bossIn: boolean; bossDead: boolean; gim: { tide: boolean; storm: boolean; fog: number; grav: boolean }; rubato: number; metro: number; kills: number;
+  stats: BattleStats; over: boolean; win: boolean; waves: WaveState[]; pressure: number; dirty: boolean; bossIn: boolean; bossDead: boolean; gim: { tide: boolean; storm: boolean; fog: number; grav: boolean }; kills: number; foeEff: Eff[];
 }
 /** Rules that add up across sources; every other rule multiplies. */
 const ADDITIVE = new Set<keyof Rules>(['start', 'stackMax', 'maxUnits', 'throwR', 'startLv', 'levels']);
@@ -47,7 +47,7 @@ export function createBattle(cfg: BattleConfig, content: Content): Battle {
     cards: cfg.deck.map(s => makeCard(s, content.pets[s.id], cfg.mods, rules)), flights: [], projs: [], teles: [], flags: cfg.flags.map(f => ({ ...f, owner: f.kind === 'grave' ? 1 : -1, prog: f.kind === 'grave' ? -1 : 0, t: (f.every ?? 0) * 0.5 })), events: [],
     stats: { deployed: 0, lost: 0, kills: 0, towers: 0, recipes: new Set(), maestro: 0, dealt: {}, maxFloors: 0, falls: 0, perfect: true, flags: 0, used: {} }, over: false, win: false,
     waves: cfg.waves.map(w => ({ w, next: w.at * TPS, left: w.n ?? 1, armed: w.hp === undefined, done: false })), pressure: 1, dirty: true, bossIn: false, bossDead: false,
-    gim: { tide: false, storm: false, fog: cfg.gim.reduce((s, g) => g.k === 'fog' ? g.v : s, 0), grav }, rubato: 0, metro: 0, kills: 0,
+    gim: { tide: false, storm: false, fog: cfg.gim.reduce((s, g) => g.k === 'fog' ? g.v : s, 0), grav }, kills: 0, foeEff: cfg.mods.filter(m => m.foe).flatMap(m => m.eff ?? []),
   };
   if (cfg.goal.k === 'escort') {
     const def: UnitDef = { id: 'cart', name: { ko: '공연 수레', en: 'Show Cart' }, hp: cfg.goal.hp, atk: 0, spd: 0.75, kb: 0, size: 1.6 };
@@ -79,7 +79,7 @@ export function spawnFoe(b: Battle, id: string, lane: number, x: number, mul = 1
 const muted = (b: Battle, u: Unit) => u.st.has('silence') && !(u.card >= 0 ? b.cards[u.card].always : u.def.always ?? []).some(e => e.k === 'flag' && e.f === 'unsilence');
 function effectsOf(b: Battle, u: Unit, i: number, n: number): Eff[] {
   if (muted(b, u)) return [];
-  if (u.card < 0) return u.def.always ?? [];
+  if (u.card < 0) return b.foeEff.length && u.def.id !== 'cart' ? [...(u.def.always ?? []), ...b.foeEff] : u.def.always ?? [];
   const c = b.cards[u.card]; return i === 0 ? [...c.always, ...c.legs] : i === n - 1 ? [...c.always, ...c.head] : [...c.always, ...c.waist];
 }
 function ok(c: Cond | undefined, st: Stack, u: Unit) {
@@ -172,7 +172,7 @@ export function hurt(b: Battle, st: Stack, u: Unit, raw: number, src?: Unit, cri
     for (const h of src.c.hits) {
       if (h.p !== undefined && !b.rng.chance(h.p)) continue;
       if (h.st) addStatus(b, st, u, h.st, (h.d ?? 2) * (1 + src.c.sdur), h.st === 'burn' || h.st === 'poison' ? src.c.atk * (h.v ?? 0.3) : h.v ?? 0.3);
-      if (h.kb) knock(b, st, h.kb); if (h.topple) topple(b, st); if (h.coin && src.card >= 0) gain(b, h.coin, st.id);
+      if (h.kb) knock(b, st, h.kb); if (h.topple) topple(b, st); if (h.coin) { if (st.team === 1) gain(b, h.coin, st.id); else b.groove = Math.max(0, b.groove - h.coin); }
       if (h.heal) { const ss = stackOf(b, src); if (ss) for (const o of ss.units) heal(b, ss, o, src.c.atk * h.heal); }
       if (h.chain) { const o = b.stacks.filter(s => s.team === st.team && s !== st && s.lane === st.lane && Math.abs(s.x - st.x) < 4).sort((p, q) => Math.abs(p.x - st.x) - Math.abs(q.x - st.x))[0]; if (o) { b.events.push({ t: 'boom', lane: o.lane, x: o.x, r: 0.6, team: src.card >= 0 ? 0 : 1, sprite: 'chain' }); hurt(b, o, o.units[0], raw * h.chain, src, false, false); } }
     }
@@ -286,10 +286,10 @@ export function useMaestro(b: Battle, i: number, to: { lane: number; stack?: num
     case 'flip': if (st!.units.length < 2 || st!.cart) return false; st!.units.reverse(); st!.safeT = 0.4; combo(b, st!); refresh(b); for (const u of st!.units) heal(b, st!, u, u.c.max * 0.12); break;
     case 'lullaby': for (const s of foes) if (s.lane === to.lane) for (const u of s.units) addStatus(b, s, u, 'sleep', 5); break;
     case 'firework': for (const s of foes) if (s.lane === to.lane) for (const u of s.units) { hurt(b, s, u, pow * 5, ghost, false, false); addStatus(b, s, u, 'burn', 4, pow * 0.4); } break;
-    case 'metronome': b.metro = 9; for (const s of mine) for (const u of s.units) addStatus(b, s, u, 'haste', 9, 0.4); break;
+    case 'metronome': for (const s of mine) for (const u of s.units) addStatus(b, s, u, 'haste', 9, 0.4); break;
     case 'spotlight': for (const u of st!.units) { addStatus(b, st!, u, 'invuln', 5); addStatus(b, st!, u, 'rage', 7, 0.6); } break;
     case 'gather': { const l = mine.filter(s => s.lane === to.lane && !s.cart).sort((p, q) => q.x - p.x); if (l.length < 2) return false; for (let k = 0; k < l.length; k++) { const s = l[k]; if (!s.units.length) continue; for (let j = k + 1; j < l.length && s.units.length < b.rules.stackMax; j++) { const o = l[j]; while (o.units.length && s.units.length < b.rules.stackMax) s.units.push(o.units.shift()!); } s.safeT = 0.5; if (s.units.length === b.rules.stackMax) b.stats.towers++; } b.stacks = b.stacks.filter(s => s.units.length); for (const s of l) if (s.units.length) { combo(b, s); for (const u of s.units) u.shield = Math.max(u.shield, u.c.max * 0.15); } break; }
-    case 'rubato': b.rubato = 7; for (const s of foes) for (const u of s.units) addStatus(b, s, u, 'slow', 7, 0.55); break;
+    case 'rubato': for (const s of foes) for (const u of s.units) addStatus(b, s, u, 'slow', 7, 0.55); break;
     case 'solo': { const u = st!.units[st!.units.length - 1]; addStatus(b, st!, u, 'rage', 7, 1.2); addStatus(b, st!, u, 'haste', 7, 1); break; }
     case 'finale': { const n = new Set(mine.flatMap(s => s.units.map(u => u.def.sect))).size; for (const s of foes) for (const u of s.units) hurt(b, s, u, pow * (3 + 2.2 * n), ghost, false, false); for (const s of foes) knock(b, s, 2, true); if (n) hitBase(b, 1, pow * n * 2, 0); break; }
   }
