@@ -11,7 +11,7 @@ export function move(dx: number, dy: number): void {
   for (const e of l) { if (e === cur) continue; const b = e.getBoundingClientRect(), x = b.left + b.width / 2 - ax, y = b.top + b.height / 2 - ay, along = x * dx + y * dy, side = Math.abs(x * dy) + Math.abs(y * dx); if (along < 4) continue; const d = along + side * 2.4; if (d < bd) { bd = d; best = e; } }
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
-export function press(): boolean { const e = document.activeElement as HTMLElement | null; if (e && focusables().includes(e)) { e.click(); return true; } focusFirst(); return false; }
+export function press(): boolean { const e = document.activeElement as HTMLElement | null; if (e && focusables().includes(e)) { e.click(); return true; } const f = topLayer().querySelector<HTMLElement>('[data-first]'); if (f && seen(f)) { f.click(); return true; } focusFirst(); return false; }
 export function back(): boolean { const b = [...topLayer().querySelectorAll<HTMLElement>('[data-back]')].filter(seen).pop(); if (b) { b.click(); return true; } return false; }
 
 export type PadKey = 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'lt' | 'rt' | 'back' | 'start' | 'up' | 'down' | 'left' | 'right';

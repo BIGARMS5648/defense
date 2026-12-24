@@ -75,7 +75,7 @@ export class App {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target as HTMLElement; if (t instanceof HTMLInputElement && t.type === 'text') return; audio.unlock(); if (e.key === 'F11') { e.preventDefault(); this.save.settings.fullscreen = !this.save.settings.fullscreen; platform.fullscreen(this.save.settings.fullscreen); return; }
     const onBtn = t instanceof HTMLButtonElement && t.matches(':focus-visible') && (e.key === 'Enter' || e.code === 'Space'); if (onBtn && (modals() || !(this.screen instanceof BattleScreen))) return;
     if (this.screen?.key?.(e)) { e.preventDefault(); return; }
-    const d: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; if (d[e.key]) { e.preventDefault(); move(...d[e.key]); } else if (e.key === 'Escape') { e.preventDefault(); back(); } else if (e.code === 'Space' && !topModal()) e.preventDefault();
+    const d: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; if (d[e.key]) { e.preventDefault(); move(...d[e.key]); } else if (e.key === 'Escape') { e.preventDefault(); back(); } else if (e.key === 'Enter' && document.activeElement === document.body) { e.preventDefault(); press(); } else if (e.code === 'Space' && !topModal()) e.preventDefault();
   }
   private padKey(k: PadKey): void { if (this.screen?.pad?.(k)) return; const d: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }; if (d[k]) move(...d[k]); else if (k === 'a') press(); else if (k === 'b' || k === 'start') back(); }
 }

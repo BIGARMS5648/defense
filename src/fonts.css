@@ -1,2 +1,4 @@
-@import '@fontsource/bagel-fat-one/index.css';
-@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+/* tools/assets/fonts.py가 줄인 글꼴. 원본: Bagel Fat One, Pretendard (둘 다 SIL OFL 1.1) */
+@font-face{font-family:"Bagel Fat One";src:url("./assets/fonts/bagel-ko.woff2") format("woff2");font-display:swap;unicode-range:U+1100-11FF,U+3000-318F,U+AC00-D7AF}
+@font-face{font-family:"Bagel Fat One";src:url("./assets/fonts/bagel-latin.woff2") format("woff2");font-display:swap;unicode-range:U+0020-00FF,U+2010-2193}
+@font-face{font-family:"Pretendard Variable";src:url("./assets/fonts/pretendard.woff2") format("woff2");font-weight:45 920;font-display:swap}

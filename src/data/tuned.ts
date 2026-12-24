@@ -1,6 +1,6 @@
 /** npm run tune 이 만든 파일. 손으로 고치지 않는다. */
 export const TUNED: Record<string, number> = {
-  '1-1': 2.437,
+  '1-1': 1.584,
   '1-2': 0.647,
   '1-3': 0.85,
   '1-4': 1.392,

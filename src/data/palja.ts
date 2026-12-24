@@ -42,7 +42,7 @@ export const PALJAS: PaljaDef[] = [
   p('front', ['앞줄 체질', 'Front Row Kid'], 'shield-reflect', 'red', ['앞줄에 있으면 공격력 +{0}%', '+{0}% attack in the front row'], [[42, 68, 108]], (s, v, c) => { if (c.row === 2) s.atk += v[0] / 100; }),
   p('back', ['뒷줄 체질', 'Back Row Kid'], 'armchair', 'blue', ['뒷줄에 있으면 공격력 +{0}%, 사거리 +0.8', '+{0}% attack and +0.8 range in the back row'], [[38, 60, 95]], (s, v, c) => { if (c.row === 0) { s.atk += v[0] / 100; s.range += 0.8; } }),
   p('kind', ['정이 많다', 'Soft Heart'], 'heart-plus', 'green', ['20번 공격할 때마다 성벽 체력 {0} 회복', 'Repairs {0} wall HP every 20 attacks'], [[1.2, 2, 3.4]], (s, v) => { s.heal += v[0]; }),
-  p('wronged', ['억울한 사람', 'Wronged One'], 'despair', 'fire', ['억울함 10마다 공격력 +{0}%', '+{0}% attack per 10 Unfairness'], [[4, 6.5, 10]], (s, v, c) => { s.atk += (v[0] / 1000) * c.grudge; }),
+  p('wronged', ['억울한 사람', 'Wronged One'], 'despair', 'fire', ['억울함 10마다 공격력 +{0}%', '+{0}% attack per 10 Grievance'], [[4, 6.5, 10]], (s, v, c) => { s.atk += (v[0] / 1000) * c.grudge; }),
   p('heavy', ['묵직한 손', 'Heavy Hand'], 'hammer-drop', 'gold', ['{0}% 확률로 0.6초 기절', '{0}% chance to stun for 0.6s'], [[7, 11, 17]], (s, v) => { s.stun += v[0] / 100; }),
   p('copycat', ['눈치 백단', 'Quick Study'], 'mirror-mirror', 'blue', ['맞닿은 동료 중 가장 센 공격력의 {0}%를 더한다', 'Adds {0}% of the strongest adjacent attack'], [[14, 22, 34]], (s, v, c) => { if (c.ownAtk > 0) s.mul *= 1 + Math.min(3, ((v[0] / 100) * c.bestNeighbourAtk) / c.ownAtk); }),
 ];
@@ -59,7 +59,7 @@ export const FUSED: (PaljaDef & { a: string; b: string })[] = ([
   [p('f_rumor', ['동네방네', 'Talk of the Town'], 'megaphone', 'gold', ['모든 공격이 넓게 터지고 스킬 위력 +{0}%', 'Every attack splashes, skill power +{0}%'], [[60, 85, 115]], (s, v) => { s.wide = Math.max(s.wide, 1.15); s.extra += 1; s.skill += v[0] / 100; }), 'nosy', 'drama'],
   [p('f_finish', ['시작이 반', 'Well Begun'], 'finish-line', 'green', ['체력 {0}% 아래 일반 괴물을 즉시 쓰러뜨린다. 가득 찬 체력에 +150%', 'Instantly defeats normal monsters below {0}% HP; +150% to full HP'], [[16, 21, 28]], (s, v) => { s.exec = Math.max(s.exec, v[0] / 100); s.full += 1.5; s.low += 0.6; }), 'sweeper', 'first'],
   [p('f_monday', ['월요일의 남자', 'Monday Person'], 'alarm-clock', 'blue', ['스킬 대기 시간 -45%, 웨이브 시작 때 공격 속도 +{0}%', 'Skill cooldown -45%, speed +{0}% at wave start'], [[80, 105, 140]], (s, v, c) => { s.cdr += 0.45; if (c.waveTime < 12) s.spd += v[0] / 100; }), 'talker', 'early'],
-  [p('f_injustice', ['억울해서 못 살아', 'Cannot Stand It'], 'volcano', 'fire', ['공격력이 억울함 1마다 +{0}% 오른다', '+{0}% attack per point of Unfairness'], [[1.6, 2.1, 2.7]], (s, v, c) => { s.atk += 0.5 + (v[0] / 100) * c.grudge; }), 'wronged', 'strong'],
+  [p('f_injustice', ['억울해서 못 살아', 'Cannot Stand It'], 'volcano', 'fire', ['공격력이 억울함 1마다 +{0}% 오른다', '+{0}% attack per point of Grievance'], [[1.6, 2.1, 2.7]], (s, v, c) => { s.atk += 0.5 + (v[0] / 100) * c.grudge; }), 'wronged', 'strong'],
 ] as [PaljaDef, string, string][]).map(([d, a, b]) => ({ ...d, fused: true, a, b }));
 export const PALJA: Record<string, PaljaDef> = Object.fromEntries([...PALJAS, ...FUSED].map((x) => [x.id, x]));
 export function fusionOf(a: string, b: string): string | null { const f = FUSED.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a)); return f ? f.id : null; }

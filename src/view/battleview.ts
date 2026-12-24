@@ -16,7 +16,7 @@ interface UV { x: number; z: number; y: number; rot: number; swing: number; cast
 interface EV { x: number; z: number; px: number; pz: number; t: number; rot: number; hit: number; swing: number; swingT: number; seen: number; hp: number; hpT: number }
 interface Num { x: number; y: number; z: number; t: number; n: number; key: string; crit: boolean; col: string; txt?: string; size: number; vx: number; life: number }
 interface Corpse { model: string; x: number; z: number; y: number; t: number; s: number; big: boolean; clip: boolean; vx: number; vz: number; tint?: Pose['tint'] }
-export interface Hand { uid: number; x: number; z: number; vx: number }
+export interface Hand { uid: number; up?: number; x: number; z: number; vx: number }
 
 export class BattleView {
   private us = new Map<number, UV>(); private es = new Map<number, EV>(); private nums: Num[] = []; private corpses: Corpse[] = []; private sh = new Map<number, { x: number; z: number; t: number }>(); readonly p = new Particles(); clock = 0; wallHit: number[] = Array(8).fill(0); private lastAlive = new Map<number, { model: string; size: number }>();
@@ -136,7 +136,7 @@ export class BattleView {
     // ── 용병
     const near = b.enemies.length > 0; const list: { u: Unit; v: UV }[] = [];
     for (const u of b.units) {
-      const v = this.vis(u), held = hand === u, h = this.hand!; v.idle += sdt; const tx = held ? h.x : u.x, tz = held ? h.z : -u.z, e = 1 - Math.exp(-dt * (held ? 26 : 13)); v.x += (tx - v.x) * e; v.z += (tz - v.z) * e; v.y += ((held ? 0.42 : 0) - v.y) * (1 - Math.exp(-dt * 16));
+      const v = this.vis(u), held = hand === u, h = this.hand!; v.idle += sdt; const tx = held ? h.x : u.x, tz = held ? h.z : -u.z, e = 1 - Math.exp(-dt * (held ? 26 : 13)); v.x += (tx - v.x) * e; v.z += (tz - v.z) * e; v.y += ((held ? 0.42 + (h.up ?? 0) : 0) - v.y) * (1 - Math.exp(-dt * 16));
       if (u.swing !== v.swing) { v.swing = u.swing; v.act = 'attack'; v.actT = 0; } if (u.castAt !== v.cast) { v.cast = u.castAt; v.act = 'cast'; v.actT = 0; }
       const m = MODEL[u.id] ?? u.id, has = S.actors.hasClip(m, v.act), fast = Math.max(1.25, (has ? S.actors.clipLen(m, v.act) : 0.4) / Math.max(0.16, u.period * 0.95)), len = has ? S.actors.clipLen(m, v.act) / (v.act === 'cast' ? 1.8 : fast) : 0.32; v.actT += sdt; const acting = v.act !== '' && v.actT < len, stunned = u.stun > 0 || u.seize > 0;
       let want = 0.22 * Math.sin(u.uid * 2.1); if (this.finish) want = 0; else if (near && b.wave >= 0 && t > v.look && !held) { let best = 1e9; for (const q of b.enemies) { const d = Math.hypot(q.x - u.x, q.z - u.z) + (q.dead ? 99 : 0); if (d < best) { best = d; want = Math.atan2(q.x - u.x, -(q.z - u.z)); } } const lim = 1.8; if (Math.abs(want) > lim) want = lim * (Math.abs(want) > 2.95 ? (u.uid % 2 ? 1 : -1) : Math.sign(want)); }

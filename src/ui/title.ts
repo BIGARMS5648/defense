@@ -9,7 +9,7 @@ export class TitleScreen implements Screen {
     const s = app.save, run = s.run, started = Object.keys(s.stages).length > 0 || s.story.length > 0; const go = (f: () => void) => () => { audio.unlock(); audio.sfx('stamp'); f(); };
     this.root = h('div.title', null, h('h1', { 'aria-label': T('팔자 고치는 용병단', 'Fate Fixers') }, h('span', null, T('팔자', 'Fate')), h('span', null, T('고치는', '')), h('span', null, T('용병단', 'Fixers'))), h('nav', null,
       run ? h('button.btn.red.big', { 'data-first': true, onclick: go(() => void app.resume()) }, T('하던 판 이어하기', 'Resume battle')) : null,
-      h(`button.btn.big${run ? '' : '.red'}`, { onclick: go(() => { if (started) app.home(); else void app.stage('1-1'); }) }, started ? T('용병단으로', 'Continue') : T('시작하기', 'Start')),
+      h(`button.btn.big${run ? '' : '.red'}`, { 'data-first': !run || undefined, onclick: go(() => { if (started) app.home(); else void app.stage('1-1'); }) }, started ? T('용병단으로', 'Continue') : T('시작하기', 'Start')),
       h('button.btn', { onclick: () => { audio.sfx('tick'); app.settings(); } }, T('설정', 'Settings')), platform.desktop ? h('button.btn', { onclick: () => platform.quit() }, T('끝내기', 'Quit')) : null));
     app.g.world.set(0); audio.music('title');
   }

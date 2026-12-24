@@ -128,5 +128,5 @@ export function buildWave(st: { id: string; pool: string[]; region: number; wave
 /** 독촉 단계: 앞 단계의 조건이 모두 쌓인다. */
 export const DUNNING: L[] = [
   ['괴물 체력 +20%', 'Monster HP +20%'], ['괴물이 8% 빨라진다', 'Monsters move 8% faster'], ['소환비 +12%', 'Summon cost +12%'], ['정예 괴물의 특성이 하나 늘어난다', 'Elites gain another trait'], ['성벽 최대 체력 -20%', 'Wall max HP -20%'],
-  ['괴물 체력 +30% 더', 'Another +30% monster HP'], ['보스가 기술을 더 자주 쓴다', 'Bosses act more often'], ['시작 금화 -20', 'Start with 20 less gold'], ['유물 선택지가 하나 줄어든다', 'One fewer relic option'], ['괴물 체력 +50% 더, 성벽 피해 +25%', 'Another +50% HP and +25% wall damage'],
+  ['괴물 체력 +30% 더', 'Another +30% monster HP'], ['보스가 기술을 더 자주 쓴다', 'Bosses act more often'], ['시작 금화 -20', 'Start with 20 less gold'], ['유물 선택지가 하나 줄어든다', 'One fewer relic option'], ['괴물 체력 +35% 더, 성벽 피해 +25%', 'Another +35% HP and +25% wall damage'],
 ];

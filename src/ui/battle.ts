@@ -221,14 +221,14 @@ export class BattleScreen implements Screen {
     on('pointerup', up); on('pointercancel', () => this.cancelDrag()); on('contextmenu', (e) => e.preventDefault()); on('pointerleave', () => { if (!this.drag) this.over = null; });
   }
   private dragTo(x: number, y: number, touch: boolean): void {
-    const d = this.drag!, g = this.app.g, u = this.b.unit(d.uid); if (!u) { this.cancelDrag(); return; } const lift = touch ? innerHeight * 0.035 : 0, p = g.pick(x, y - lift, 0.45), old = this.view.hand; this.view.hand = { uid: d.uid, x: p.x, z: p.z + 0.25, vx: old ? old.vx * 0.7 + (p.x - old.x) * 18 : 0 };
-    const t = this.unitAtDrop(x, y - lift, u); this.over = t ? { c: t.col, r: t.row } : this.cellAt(x, y - lift, 0.25); this.showOdds(t && this.b.canMerge(u, t) ? u : null, t ?? undefined); cls(this.el.trash, 'hot', this.inTrash(x, y));
+    const d = this.drag!, g = this.app.g, u = this.b.unit(d.uid); if (!u) { this.cancelDrag(); return; } const p = g.pick(x, y, touch ? 0 : 0.45), old = this.view.hand; this.view.hand = { uid: d.uid, x: p.x, z: p.z + (touch ? 0 : 0.25), up: touch ? 0.75 : 0, vx: old ? old.vx * 0.7 + (p.x - old.x) * 18 : 0 };
+    const t = this.unitAtDrop(x, y, u); this.over = t ? { c: t.col, r: t.row } : this.cellAt(x, y, 0.25); this.showOdds(t && this.b.canMerge(u, t) ? u : null, t ?? undefined); cls(this.el.trash, 'hot', this.inTrash(x, y));
   }
   private unitAtDrop(x: number, y: number, me: Unit): Unit | null { const g = this.app.g, w = Math.abs(g.project(1, 0.4, -1).x - g.project(0, 0.4, -1).x); let best: Unit | null = null, bd = w * 0.62; for (const u of this.b.units) { if (u === me) continue; const p = g.project(u.x, 0.4, -u.z), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = u; } } return best; }
   private inTrash(x: number, y: number): boolean { const r = this.el.trash.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; }
   private drop(x: number, y: number): void {
-    const d = this.drag!, u = this.b.unit(d.uid), lift = d.touch ? innerHeight * 0.035 : 0; if (!u) { this.cancelDrag(); return; } if (this.inTrash(x, y)) { this.cancelDrag(); this.fire(d.uid); return; }
-    const t = this.unitAtDrop(x, y - lift, u), cell = t ? { c: t.col, r: t.row } : this.cellAt(x, y - lift, 0.25); const v = this.view.vis(u); if (this.view.hand) { v.x = this.view.hand.x; v.z = this.view.hand.z; } this.cancelDrag(); this.place(u, t, cell);
+    const d = this.drag!, u = this.b.unit(d.uid); if (!u) { this.cancelDrag(); return; } if (this.inTrash(x, y)) { this.cancelDrag(); this.fire(d.uid); return; }
+    const t = this.unitAtDrop(x, y, u), cell = t ? { c: t.col, r: t.row } : this.cellAt(x, y, 0.25); const v = this.view.vis(u); if (this.view.hand) { v.x = this.view.hand.x; v.z = this.view.hand.z; } this.cancelDrag(); this.place(u, t, cell);
   }
   private place(u: Unit, t: Unit | null, cell: { c: number; r: number } | null): void { if (t && this.b.canMerge(u, t)) { this.merge(u, t); this.select(0); return; } if (cell && this.b.isOpen(cell.c, cell.r) && this.act({ k: 'move', a: u.uid, c: cell.c, r: cell.r })) { audio.sfx('drop'); this.select(0); if (t && t.star !== u.star) this.app.tipOnce('swap'); return; } audio.sfx('drop'); this.select(0); }
   cancelDrag(): void { this.drag = null; this.carry = 0; this.view.hand = null; this.over = null; this.root.classList.remove('dragging'); cls(this.el.trash, 'hot', false); this.showOdds(null); }
