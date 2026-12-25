@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { ICONS } from '../data/icons.gen';
-import { env } from './toon';
 
 export interface Tile { u0: number; v0: number; u1: number; v1: number; w: number; h: number }
 const SIZE = 2048;
@@ -80,16 +79,20 @@ void main(){ vec2 q=position.xy; vUv=vec2(mix(c.x,c.z,q.x+.5),mix(c.w,c.y,q.y+.5
   else { v=viewMatrix*vec4(p,1.); v.x+=s.x; vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; v.xyz+=up*s.y; }
   gl_Position=projectionMatrix*v; }`;
 const FS = /* glsl */ `uniform sampler2D map; varying vec2 vUv; varying vec4 vCol; varying float vAdd;
-void main(){ vec4 t=texture2D(map,vUv); float al=t.a*vCol.a; if(al<.004) discard; vec3 rgb=t.rgb*vCol.rgb*vCol.a; gl_FragColor=vec4(rgb,al*(1.-vAdd)); }`;
+void main(){ vec4 t=texture2D(map,vUv); float al=t.a*vCol.a; if(al<.004) discard; vec3 rgb=t.rgb*vCol.rgb*vCol.a;
+  #ifdef HDR
+  vec3 c=t.rgb/max(t.a,.004)*vCol.rgb; rgb=c*c*al*(1.+vAdd*2.6);
+  #endif
+  gl_FragColor=vec4(rgb,al*(1.-vAdd)); }`;
 
 export interface QuadOpts { rot?: number; add?: number; r?: number; g?: number; b?: number; a?: number; mode?: 0 | 1 | 2 | 3; x2?: number; y2?: number; z2?: number }
 /** 매 프레임 다시 쌓는 평면 묶음. mode 0 카메라를 보는 판, 1 바닥에 깐 판, 2 두 점을 잇는 줄, 3 세로로 선 판 */
 export class Quads {
   readonly mesh: THREE.Mesh; count = 0; private cap = 0; private arrs: Float32Array[] = []; private attrs: THREE.InstancedBufferAttribute[] = []; private geo = new THREE.InstancedBufferGeometry();
-  constructor(readonly atlas: Atlas, order: number, depth: boolean) {
+  constructor(readonly atlas: Atlas, order: number, depth: boolean, hdr: boolean) {
     this.geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); this.geo.setIndex([0, 1, 2, 0, 2, 3]); this.grow(512);
-    const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { map: { value: atlas.tex } }, transparent: true, depthWrite: false, depthTest: depth, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-    this.mesh = new THREE.Mesh(this.geo, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; void env;
+    const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, defines: hdr ? { HDR: '' } : {}, uniforms: { map: { value: atlas.tex } }, transparent: true, depthWrite: false, depthTest: depth, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    this.mesh = new THREE.Mesh(this.geo, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order;
   }
   private grow(cap: number): void { const old = this.arrs; this.cap = cap; this.arrs = [0, 1, 2, 3, 4].map((i) => { const a = new Float32Array(cap * 4); if (old[i]) a.set(old[i]); return a; }); this.attrs = this.arrs.map((a, i) => { const t = new THREE.InstancedBufferAttribute(a, 4); t.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute('abcde'[i], t); return t; }); }
   begin(): void { this.count = 0; }

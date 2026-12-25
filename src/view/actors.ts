@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Model, ModelStore } from './models';
-import { toonMaterials } from './toon';
+import { actorMaterials } from './gfx';
 
 export interface Pose {
   x: number; y: number; z: number; rot: number; s: number; sx?: number; sy?: number; sz?: number;
@@ -14,12 +14,11 @@ class Batch {
   private arrs: Float32Array[] = []; private attrs: THREE.InstancedBufferAttribute[] = [];
   private geo = new THREE.InstancedBufferGeometry();
   readonly group = new THREE.Group();
-  constructor(readonly model: Model, ground: number, shadow: boolean) {
+  constructor(readonly model: Model, shadow: boolean) {
     const g = model.geo; this.geo.index = g.index; for (const k of Object.keys(g.attributes)) this.geo.setAttribute(k, g.attributes[k]);
     this.grow(16);
-    const m = toonMaterials({ inst: true, bones: model.bones, map: model.tex, ground });
-    const add = (mat: THREE.Material, order: number) => { const o = new THREE.Mesh(this.geo, mat); o.frustumCulled = false; o.renderOrder = order; this.group.add(o); };
-    if (shadow) add(m.shadow, 2); add(m.main, 0); add(m.outline, 1);
+    const m = actorMaterials({ bones: model.bones, map: model.tex, lay: model.lay }), add = (mat: THREE.Material, layer: number): void => { const o = new THREE.Mesh(this.geo, mat); o.frustumCulled = false; o.layers.set(layer); this.group.add(o); };
+    add(m.main, 0); if (shadow) add(m.shadow, 1);
   }
   private grow(cap: number): void {
     const names = ['iPos', 'iScl', 'iAnim', 'iTint', 'iFx'], old = this.arrs; this.cap = cap;
@@ -30,7 +29,7 @@ class Batch {
     if (this.count >= this.cap) this.grow(this.cap * 2);
     const i = this.count++ * 4, [a, b, c, d, e] = this.arrs;
     a[i] = p.x; a[i + 1] = p.y; a[i + 2] = p.z; a[i + 3] = p.rot;
-    b[i] = p.s * (p.sx ?? 1); b[i + 1] = p.s * (p.sy ?? 1); b[i + 2] = p.s * (p.sz ?? p.sx ?? 1); b[i + 3] = p.flash ?? 0;
+    const S = p.s * this.model.s; b[i] = S * (p.sx ?? 1); b[i + 1] = S * (p.sy ?? 1); b[i + 2] = S * (p.sz ?? p.sx ?? 1); b[i + 3] = p.flash ?? 0;
     const f = this.frame(p.clip, p.t, p.loop !== false);
     c[i] = f[0]; c[i + 1] = f[1]; c[i + 2] = f[2];
     if (p.from && p.from.k < 1) { const g = this.frame(p.from.clip, p.from.t, true); c[i] = g[2] > 0.5 ? g[1] : g[0]; c[i + 1] = f[2] > 0.5 ? f[1] : f[0]; c[i + 2] = p.from.k; }
@@ -40,8 +39,8 @@ class Batch {
   }
   private frame(clip: string, t: number, loop: boolean): [number, number, number] {
     const m = this.model.clips, c = m[clip] ?? m.idle ?? m.walk; if (!c) return [0, 0, 0];
-    const [st, n, dur] = c; let f = (t / dur) * n;
-    if (loop) { f = ((f % n) + n) % n; const i = Math.floor(f); return [st + i, st + ((i + 1) % n), f - i]; }
+    const [st, n, dur] = c; if (n < 2) return [st, st, 0]; let f = (t / dur) * (n - 1);
+    if (loop) { f = (t / dur) * (n - 1); f = ((f % (n - 1)) + (n - 1)) % (n - 1); const i = Math.floor(f); return [st + i, st + i + 1, f - i]; }
     f = Math.min(Math.max(f, 0), n - 1); const i = Math.floor(f); return [st + i, st + Math.min(i + 1, n - 1), f - i];
   }
   commit(): void {
@@ -54,15 +53,16 @@ class Batch {
 export class Actors {
   readonly group = new THREE.Group();
   private batches = new Map<string, Batch>();
-  constructor(private store: ModelStore, private ground = 0, private shadow = true) {}
+  constructor(private store: ModelStore, private shadow = true) {}
   begin(): void { for (const b of this.batches.values()) b.count = 0; }
   push(model: string, p: Pose): void {
     let b = this.batches.get(model);
-    if (!b) { b = new Batch(this.store.get(model), this.ground, this.shadow); this.batches.set(model, b); this.group.add(b.group); }
+    if (!b) { b = new Batch(this.store.get(model), this.shadow); this.batches.set(model, b); this.group.add(b.group); }
     b.push(p);
   }
   end(): void { for (const b of this.batches.values()) b.commit(); }
   clipLen(model: string, clip: string): number { return this.store.get(model).clips[clip]?.[2] ?? 0; }
+  height(model: string): number { const m = this.store.get(model); return m.h * m.s; }
   hasClip(model: string, clip: string): boolean { return clip in this.store.get(model).clips; }
 }
 export const CLIP_FPS = F;
