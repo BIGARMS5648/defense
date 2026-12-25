@@ -21,7 +21,7 @@ import type { BattleConf, BrandHave, Carry, Cmd, DeckMerc, Enemy, Ev, Grave, Odd
 
 export * from './const';
 export * from './types';
-export { CELLS, COLS, DT, GATES, LANE, LANES, ORDER, ROWS, SPAWN, WALL, cellOf, laneX, unitX } from './field';
+export { CELLS, COLS, DT, GATES, LANE, LANES, ORDER, ROWS, SPAWN, WALL, cellOf, laneX, startsOpen, unitX } from './field';
 export { workCost } from './works';
 const BONDS = [2, 3, 4];
 interface Kit { ops: Op[]; skill: Skill; lv: number }

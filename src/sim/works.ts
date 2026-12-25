@@ -8,8 +8,9 @@ export function build(b: Battle, i: number, id: WorkId): boolean {
   if (!SITES[i] || b.works[i] || !WORK[id] || (b.conf.works && !b.conf.works.includes(id)) || b.works.some((w) => w?.id === id)) return false; const c = workCost(b, 0); if (b.gold < c) return false;
   b.gold -= c; put(b, i, id, 1, c); b.count.built++; return true;
 }
-export function put(b: Battle, i: number, id: WorkId, lv: number, spent: number): void { const [x, z] = SITES[i]; b.works[i] = { id, lv, site: i, x, z, cd: 1, down: 0, at: b.time, spent }; b.ev.push({ t: 'work', id, x, z, n: lv }); b.touch(); }
-export function raise(b: Battle, i: number, free = false): boolean { const w = b.works[i]; if (!w || w.lv >= 3) return false; const c = free ? 0 : workCost(b, w.lv); if (b.gold < c) return false; b.gold -= c; w.lv++; w.spent += c; w.at = b.time; b.ev.push({ t: 'work', id: w.id, x: w.x, z: w.z, n: w.lv }); b.touch(); return true; }
+export function put(b: Battle, i: number, id: WorkId, lv: number, spent: number): void { const [x, z] = SITES[i]; b.works[i] = { id, lv, site: i, x, z, cd: 1, down: 0, at: b.time, spent }; tally(b); b.ev.push({ t: 'work', id, x, z, n: lv }); b.touch(); }
+const tally = (b: Battle): void => { b.count.works = Math.max(b.count.works, b.works.reduce((n, w) => n + (w?.lv ?? 0), 0)); };
+export function raise(b: Battle, i: number, free = false): boolean { const w = b.works[i]; if (!w || w.lv >= 3) return false; const c = free ? 0 : workCost(b, w.lv); if (b.gold < c) return false; b.gold -= c; w.lv++; w.spent += c; w.at = b.time; tally(b); b.ev.push({ t: 'work', id: w.id, x: w.x, z: w.z, n: w.lv }); b.touch(); return true; }
 export function raze(b: Battle, i: number): boolean { const w = b.works[i]; if (!w) return false; b.works[i] = null; b.earn(Math.floor(w.spent * 0.5), w.x, w.z); b.ev.push({ t: 'raze', x: w.x, z: w.z }); b.touch(); return true; }
 export const workR = (b: Battle, w: Work): number => WORK[w.id].r * b.mods.workArea;
 const near = (b: Battle, w: Work, r: number): Battle['enemies'] => b.enemies.filter((e) => !e.dead && !e.burrow && Math.hypot(e.x - w.x, e.z - w.z) < r + e.r);
