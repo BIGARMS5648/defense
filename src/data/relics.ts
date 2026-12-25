@@ -1,67 +1,38 @@
 import type { L } from '../core/i18n';
-import type { Stats } from './palja';
 import type { Unit } from '../sim/battle';
+import type { Stats } from './brands';
+import { modsText } from './mods';
+import { ops, type Op } from './skills';
 
 export type Rarity = 'common' | 'rare' | 'epic';
-export interface RunMods {
-  atk: number; spd: number; crit: number; range: number; skill: number; cdr: number; wallMax: number; wallTaken: number; costMul: number; jackpot: number;
-  star2: number; interest: number; grudgeGain: number; twinSame: number; burnMul: number; poisonMul: number; shockMul: number; chillVuln: number; reactMul: number;
-  boss: number; low: number; freeEvery: number; refund: number; talismanN: number; summonPalja: number; kingCd: number; thorns: number; waveHeal: number; slow: number;
-  bomb: number; callBonus: number; scrap: number; income: number; goldMul: number;
-}
-export const baseMods = (): RunMods => ({ atk: 0, spd: 0, crit: 0, range: 0, skill: 0, cdr: 0, wallMax: 0, wallTaken: 0, costMul: 1, jackpot: 0.08, star2: 0, interest: 0, grudgeGain: 1, twinSame: 0, burnMul: 1, poisonMul: 1, shockMul: 1, chillVuln: 0, reactMul: 1, boss: 0, low: 0, freeEvery: 0, refund: 0.6, talismanN: 3, summonPalja: 0.3, kingCd: 1, thorns: 0, waveHeal: 0, slow: 0, bomb: 0, callBonus: 1, scrap: 0, income: 0, goldMul: 1 });
 export interface RelicDef {
-  id: string; name: L; icon: string; rarity: Rarity; desc: L;
-  mods?: (m: RunMods) => void;
-  /** 자리나 별에 따라 달라지는 효과 */
-  unit?: (s: Stats, u: Unit, enemies: number) => void;
-  now?: 'gold' | 'tiles' | 'promote' | 'grudge' | 'charms' | 'repair';
+  id: string; name: L; icon: string; rarity: Rarity; desc: L; ops: Op[];
+  /** 자리나 별에 따라 달라지는 효과 */ unit?: (s: Stats, u: Unit, enemies: number) => void;
+  now?: 'gold' | 'cells' | 'promote' | 'grudge' | 'brands' | 'repair' | 'work' | 'legend';
 }
-const r = (id: string, name: L, icon: string, rarity: Rarity, desc: L, x: Partial<RelicDef>): RelicDef => ({ id, name, icon, rarity, desc, ...x });
+const R: Record<string, Rarity> = { c: 'common', r: 'rare', e: 'epic' };
+/** 효과가 값뿐이면 설명을 값에서 만들고, 아니면 덧붙일 말을 받는다. */
+const r = (id: string, ko: string, en: string, icon: string, k: string, o: string, x: Partial<RelicDef> & { say?: L } = {}): RelicDef => { const list = ops(o), t = modsText(list); return { id, name: [ko, en], icon, rarity: R[k], ops: list, ...x, desc: x.say ? [[t[0], x.say[0]].filter(Boolean).join(', '), [t[1], x.say[1]].filter(Boolean).join(', ')] : t }; };
 export const RELICS: RelicDef[] = [
-  r('crown', ['찌그러진 왕관', 'Dented Crown'], 'crown', 'common', ['모든 용병 공격력 +15%', 'All attack +15%'], { mods: (m) => { m.atk += 0.15; } }),
-  r('coffee', ['공짜 커피', 'Free Coffee'], 'coffee-mug', 'common', ['모든 용병 공격 속도 +12%', 'All attack speed +12%'], { mods: (m) => { m.spd += 0.12; } }),
-  r('piggy', ['깨진 저금통', 'Broken Piggy Bank'], 'piggy-bank', 'common', ['지금 바로 금화를 받는다 (웨이브가 높을수록 많다)', 'Gold right now, more on later waves'], { now: 'gold' }),
-  r('savings', ['적금 통장', 'Savings Account'], 'bank', 'rare', ['웨이브마다 가진 금화의 12%를 이자로 받는다 (최대 60)', 'Earn 12% interest per wave (max 60)'], { mods: (m) => { m.interest += 0.12; } }),
-  r('coupon', ['구겨진 할인 쿠폰', 'Crumpled Coupon'], 'price-tag', 'common', ['소환비 -14%', 'Summon cost -14%'], { mods: (m) => { m.costMul *= 0.86; } }),
-  r('bricks', ['벽돌 세트', 'Box of Bricks'], 'brick-pile', 'common', ['성벽 최대 체력 +25%, 그만큼 바로 회복', 'Wall max HP +25% and repair that much'], { mods: (m) => { m.wallMax += 0.25; }, now: 'repair' }),
-  r('glass', ['유리 대포', 'Glass Cannon'], 'cannon', 'rare', ['모든 용병 공격력 +40%, 성벽 최대 체력 -25%', 'All attack +40%, wall max HP -25%'], { mods: (m) => { m.atk += 0.4; m.wallMax -= 0.25; } }),
-  r('fakecharm', ['짝퉁 부적 세트', 'Knockoff Charms'], 'papers', 'rare', ['부적을 고를 때 한 장 더 나온다', 'One more option when choosing a charm'], { mods: (m) => { m.talismanN += 1; } }),
-  r('coin', ['행운의 동전', 'Lucky Coin'], 'coinflip', 'rare', ['대박 합성 확률 +8%', 'Jackpot merge chance +8%'], { mods: (m) => { m.jackpot += 0.08; } }),
-  r('lotto', ['긁다 만 복권', 'Half-Scratched Ticket'], 'ticket', 'rare', ['소환한 용병이 20% 확률로 별 2로 나온다', 'Summons are 2-star 20% of the time'], { mods: (m) => { m.star2 += 0.2; } }),
-  r('diary', ['억울함 일기장', 'Grievance Diary'], 'notebook', 'common', ['억울함이 60% 더 빨리 쌓인다', 'Grievance builds 60% faster'], { mods: (m) => { m.grudgeGain += 0.6; } }),
-  r('shoes', ['쌍둥이 신발', 'Matching Shoes'], 'sonic-shoes', 'common', ['같은 용병끼리 합치면 그대로 승급할 확률이 크게 오른다', 'Merging twins is far more likely to keep them'], { mods: (m) => { m.twinSame += 14; } }),
-  r('embers', ['불씨 항아리', 'Jar of Embers'], 'fire-bowl', 'common', ['화상 피해 +70%', 'Burn damage +70%'], { mods: (m) => { m.burnMul += 0.7; } }),
-  r('pillow', ['얼음 베개', 'Ice Pillow'], 'pillow', 'common', ['느려진 괴물이 피해를 18% 더 받는다', 'Slowed monsters take 18% more damage'], { mods: (m) => { m.chillVuln += 0.18; } }),
-  r('rod', ['중고 피뢰침', 'Used Lightning Rod'], 'lightning-tree', 'common', ['번개 피해 +70%', 'Arc damage +70%'], { mods: (m) => { m.shockMul += 0.7; } }),
-  r('shroom', ['독버섯 꾸러미', 'Toadstool Bundle'], 'mushroom-gills', 'common', ['독 피해 +70%', 'Poison damage +70%'], { mods: (m) => { m.poisonMul += 0.7; } }),
-  r('textbook', ['반응 화학 교과서', 'Chemistry Textbook'], 'bubbling-flask', 'rare', ['속성 반응 피해 두 배', 'Reaction damage doubled'], { mods: (m) => { m.reactMul += 1; } }),
-  r('license', ['사냥 허가증', 'Hunting License'], 'wanted-reward', 'common', ['정예와 보스에게 피해 +28%', '+28% damage to elites and bosses'], { mods: (m) => { m.boss += 0.28; } }),
-  r('broom', ['낡은 빗자루', 'Old Broom'], 'broom', 'common', ['체력 40% 아래 괴물에게 피해 +35%', '+35% damage below 40% HP'], { mods: (m) => { m.low += 0.35; } }),
-  r('hazard', ['앞줄 위험 수당', 'Hazard Pay'], 'breastplate', 'common', ['앞줄 용병 공격력 +30%', 'Front row attack +30%'], { unit: (s, u) => { if (u.row === 2) s.atk += 0.3; } }),
-  r('cushion', ['뒷줄 방석', 'Back Row Cushions'], 'sofa', 'common', ['뒷줄 용병 공격력 +20%, 사거리 +1', 'Back row attack +20%, range +1'], { unit: (s, u) => { if (u.row === 0) { s.atk += 0.2; s.range += 1; } } }),
-  r('carpet', ['가운데 레드 카펫', 'Red Carpet'], 'rolled-cloth', 'common', ['가운데 세 줄 용병 공격 속도 +20%', 'Middle three columns: attack speed +20%'], { unit: (s, u) => { if (Math.abs(u.col - 3) <= 1) s.spd += 0.2; } }),
-  r('stove', ['구석 난로', 'Corner Stove'], 'campfire', 'common', ['바깥 네 줄 용병 공격력 +26%', 'Outer four columns: attack +26%'], { unit: (s, u) => { if (Math.abs(u.col - 3) >= 2) s.atk += 0.26; } }),
-  r('stampcard', ['단골 도장', 'Loyalty Card'], 'stamper', 'rare', ['소환 8번마다 한 번은 공짜', 'Every 8th summon is free'], { mods: (m) => { m.freeEvery = 8; } }),
-  r('severance', ['퇴직금 규정집', 'Severance Policy'], 'scroll-unfurled', 'common', ['해고하면 전액을 돌려받는다', 'Full refund when you fire someone'], { mods: (m) => { m.refund = 1; } }),
-  r('office', ['인력 사무소 간판', 'Agency Signboard'], 'wooden-sign', 'rare', ['잠긴 칸 두 개를 연다', 'Unlocks two tiles'], { now: 'tiles' }),
-  r('nightmeal', ['야근 식권', 'Overtime Meal Ticket'], 'bowl-of-rice', 'common', ['괴물이 12마리 이상이면 공격 속도 +25%', '+25% attack speed with 12 or more monsters'], { unit: (s, _u, n) => { if (n >= 12) s.spd += 0.25; } }),
-  r('earlyleave', ['조퇴 신청서', 'Leave Early Form'], 'exit-door', 'common', ['웨이브를 일찍 부르면 금화를 두 배 받는다', 'Calling waves early pays double'], { mods: (m) => { m.callBonus += 1; } }),
-  r('lens', ['팔자 돋보기', 'Fate Magnifier'], 'magnifying-glass', 'common', ['소환할 때 팔자를 달고 나올 확률 +25%', '+25% chance for summons to carry a Fate'], { mods: (m) => { m.summonPalja += 0.25; } }),
-  r('recycle', ['부적 재활용함', 'Charm Recycling'], 'recycle', 'common', ['합성하다 팔자가 버려질 때마다 금화 +12', '+12 gold whenever a merge discards a Fate'], { mods: (m) => { m.scrap += 12; } }),
-  r('meteorite', ['별똥별 조각', 'Shooting Star'], 'falling-star', 'rare', ['별 5 이상 용병 공격력 +30%', '5-star and above: attack +30%'], { unit: (s, u) => { if (u.star >= 5) s.atk += 0.3; } }),
-  r('bargain', ['떨이의 힘', 'Power of Bargains'], 'basket', 'common', ['별 3 이하 용병 공격력 +60%', '3-star and below: attack +60%'], { unit: (s, u) => { if (u.star <= 3) s.atk += 0.6; } }),
-  r('nagging', ['왕의 잔소리', 'Royal Nagging'], 'public-speaker', 'common', ['왕의 참견 대기 시간 -30%', 'King skills recharge 30% faster'], { mods: (m) => { m.kingCd *= 0.7; } }),
-  r('spikes', ['성난 담벼락', 'Angry Wall'], 'spiked-wall', 'common', ['성벽을 때린 괴물이 크게 다친다', 'Monsters that hit the wall get hurt badly'], { mods: (m) => { m.thorns += 1; } }),
-  r('repairteam', ['긴급 보수팀', 'Emergency Repairs'], 'trowel', 'common', ['웨이브마다 성벽 체력 9% 회복', 'Repair 9% of the wall every wave'], { mods: (m) => { m.waveHeal += 0.09; } }),
-  r('hourglass', ['금 간 모래시계', 'Cracked Hourglass'], 'hourglass', 'common', ['괴물이 10% 느려진다', 'Monsters move 10% slower'], { mods: (m) => { m.slow += 0.1; } }),
-  r('binoculars', ['쌍안경', 'Binoculars'], 'binoculars', 'common', ['모든 용병 사거리 +0.7', 'All range +0.7'], { mods: (m) => { m.range += 0.7; } }),
-  r('masterkey', ['만능 열쇠', 'Master Key'], 'key', 'common', ['모든 용병 치명타 확률 +9%', 'All crit chance +9%'], { mods: (m) => { m.crit += 0.09; } }),
-  r('bombsale', ['폭탄 세일 전단지', 'Bomb Sale Flyer'], 'unlit-bomb', 'rare', ['괴물이 쓰러질 때 14% 확률로 폭발한다', 'Monsters have a 14% chance to explode on death'], { mods: (m) => { m.bomb += 0.14; } }),
-  r('seal', ['가짜 옥새', 'Counterfeit Seal'], 'wax-seal', 'epic', ['지금 가장 별이 높은 용병의 별을 하나 올린다', 'Your highest-star mercenary gains a star now'], { now: 'promote' }),
-  r('counsel', ['무료 상담권', 'Free Consultation'], 'crystal-ball', 'rare', ['억울함이 바로 가득 찬다', 'Fills Grievance at once'], { now: 'grudge' }),
-  r('bundle', ['부적 다발', 'Stack of Charms'], 'card-pick', 'rare', ['용병 세 명에게 무작위 팔자를 하나씩 붙인다', 'Gives three mercenaries a random Fate'], { now: 'charms' }),
-  r('overtime', ['야근 결재 서류', 'Overtime Approval'], 'files', 'epic', ['모든 용병 공격력 +18%, 공격 속도 +18%', 'All attack +18% and speed +18%'], { mods: (m) => { m.atk += 0.18; m.spd += 0.18; } }),
-  r('goldmine', ['폐광 지분', 'Share of a Dead Mine'], 'gold-mine', 'epic', ['괴물이 주는 금화 +25%', 'Monsters drop 25% more gold'], { mods: (m) => { m.goldMul += 0.25; } }),
+  r('crown', '찌그러진 왕관', 'Dented Crown', 'crown', 'c', 'atk+0.15'), r('spur', '피 묻은 박차', 'Bloody Spurs', 'spurs', 'c', 'spd+0.12'), r('tooth', '사냥개의 이빨', "Hound's Tooth", 'fangs', 'c', 'crit+0.09'), r('spyglass', '깨진 망원경', 'Cracked Spyglass', 'spyglass', 'c', 'range+0.7'),
+  r('purse', '죽은 자의 돈주머니', "Dead Man's Purse", 'swap-bag', 'c', '', { now: 'gold', say: ['지금 바로 금화를 받는다. 웨이브가 높을수록 많다', 'Gold right now, more on later waves'] }), r('ledger', '고리대금 장부', "Usurer's Ledger", 'notebook', 'r', 'interest+0.12'), r('decree', '강제 징집령', 'Forced Draft Decree', 'scroll-unfurled', 'c', 'costMul*0.86'), r('stone', '성인의 주춧돌', "Saint's Cornerstone", 'stone-wall', 'c', 'wallMax+0.25', { now: 'repair' }),
+  r('glass', '유리 심장', 'Glass Heart', 'shattered-heart', 'r', 'atk+0.4 wallMax+-0.25'), r('irons', '여분의 인두', 'Spare Iron', 'branding-iron', 'r', 'brandN+1'), r('knuckle', '손가락뼈 주사위', 'Knucklebone Dice', 'rolling-dices', 'r', 'ascend+0.08'), r('pardon', '백지 사면장', 'Blank Pardon', 'wax-seal', 'r', 'star2+0.2'),
+  r('list', '원수의 명단', 'List of Names', 'papers', 'c', 'grudgeGain+0.6'), r('twinring', '쌍둥이 반지', 'Twin Rings', 'ring', 'c', 'twinSame+14'), r('embers', '불씨 항아리', 'Ember Urn', 'fire-bowl', 'c', 'burnMul+0.7'), r('icebone', '녹지 않는 뼈', 'Unmelting Bone', 'icicles-aura', 'c', 'chillVuln+0.18'),
+  r('rod', '벼락 맞은 못', 'Lightning Nail', 'lightning-tree', 'c', 'shockMul+0.7'), r('fungus', '늪의 균사', 'Fen Mycelium', 'mushroom-gills', 'c', 'poisonMul+0.7'), r('codex', '금서 한 장', 'Forbidden Page', 'open-book', 'r', 'reactMul+1'), r('warrant', '수배 전단', 'Wanted Notice', 'wanted-reward', 'c', 'boss+0.28'),
+  r('mercy', '자비의 단검', 'Misericorde', 'backstab', 'c', 'low+0.35'), r('vanguard', '선봉의 투구', 'Vanguard Helm', 'visored-helm', 'c', 'front+0.22'), r('roost', '까마귀 둥지', "Crow's Nest", 'watchtower', 'c', 'backline+0.2', { unit: (s, u) => { if (u.row <= 1) s.range += 0.6; }, say: ['뒤쪽 두 줄의 사거리 +0.6', 'back two rows gain +0.6 range'] }),
+  r('centre', '왕의 길 깃발', "King's Road Banner", 'tattered-banner', 'c', '', { unit: (s, u) => { if (Math.abs(u.col - 4) <= 1) s.spd += 0.22; }, say: ['가운데 세 열의 공격 속도 +22%', 'Middle three columns gain +22% speed'] }), r('flanks', '측면의 횃불', 'Flanking Torches', 'torch', 'c', '', { unit: (s, u) => { if (Math.abs(u.col - 4) >= 2) s.atk += 0.24; }, say: ['바깥쪽 여섯 열의 공격력 +24%', 'Outer six columns gain +24% attack'] }),
+  r('tally', '모집관의 셈막대', "Recruiter's Tally", 'cash', 'r', 'freeEvery+8'), r('oathring', '깨진 서약', 'Broken Oath', 'shaking-hands', 'c', 'refund+0.4'), r('mandate', '점령지 문서', 'Deed of Occupation', 'treasure-map', 'r', '', { now: 'cells', say: ['잠긴 자리 셋을 연다', 'Unlocks three cells'] }),
+  r('nightwatch', '밤샘 근무 명령', 'Night Watch Orders', 'moon', 'c', '', { unit: (s, _u, k) => { if (k >= 14) s.spd += 0.25; }, say: ['적이 14명 이상이면 공격 속도 +25%', '+25% speed with 14 or more foes'] }), r('warhorn', '금이 간 전투 나팔', 'Cracked Warhorn', 'horn-call', 'c', 'callBonus+1'), r('brandbox', '인두 상자', 'Box of Irons', 'locked-chest', 'c', 'draftBrand+0.25'), r('skinner', '가죽 벗기는 칼', 'Flensing Knife', 'cleaver', 'c', 'scrap+12'),
+  r('star', '떨어진 별 조각', 'Fallen Star', 'falling-star', 'r', '', { unit: (s, u) => { if (u.star >= 5) s.atk += 0.3; }, say: ['별 5 이상 용병의 공격력 +30%', '5 stars and above gain +30% attack'] }), r('rabble', '오합지졸의 북', 'Drum of the Rabble', 'war-drum', 'c', '', { unit: (s, u) => { if (u.star <= 3) s.atk += 0.6; }, say: ['별 3 이하 용병의 공격력 +60%', '3 stars and below gain +60% attack'] }),
+  r('baton', '지휘봉', 'Field Baton', 'baton', 'c', 'tacCd*0.7'), r('barbs', '성벽 가시', 'Wall Barbs', 'spiked-wall', 'c', 'thorns+1'), r('mortar', '피로 갠 회반죽', 'Mortar Mixed with Blood', 'trowel', 'c', 'waveHeal+0.09'), r('hourglass', '금 간 모래시계', 'Cracked Hourglass', 'hourglass', 'c', 'slow+0.1'),
+  r('powder', '젖은 화약통', 'Damp Powder Keg', 'unlit-bomb', 'r', 'bomb+0.14'), r('sigil', '가짜 옥새', 'Forged Royal Seal', 'crown-coin', 'e', '', { now: 'promote', say: ['가장 별이 높은 용병의 별을 하나 올린다', 'Your highest-star mercenary gains a star now'] }), r('hatred', '굳은 원한', 'Clotted Grudge', 'despair', 'r', '', { now: 'grudge', say: ['원한이 바로 가득 찬다', 'Fills Grudge at once'] }), r('mass', '집단 낙인', 'Mass Branding', 'branded-hand', 'r', '', { now: 'brands', say: ['용병 셋에게 무작위 낙인을 하나씩 찍는다', 'Brands three mercenaries at random'] }),
+  r('march', '강행군 명령서', 'Forced March Orders', 'walk', 'e', 'atk+0.18 spd+0.18'), r('mine', '폐광의 지분', 'Share of a Dead Mine', 'gold-mine', 'e', 'goldMul+0.25'),
+  // 새로 더한 것
+  r('blueprint', '공병의 설계도', "Sapper's Plans", 'treasure-map', 'c', 'workDmg*1.5'), r('timber', '벌목 허가', 'Timber Rights', 'wood-axe', 'c', 'workCost*0.7'), r('surveyor', '측량 사슬', "Surveyor's Chain", 'crossed-chains', 'c', 'workArea*1.3 workDmg*1.15'), r('foreman', '십장의 채찍', "Foreman's Whip", 'whip', 'r', '', { now: 'work', say: ['지은 시설을 모두 한 단계 올린다. 없으면 하나를 짓는다', 'Upgrades every work by one level, or builds one'] }),
+  r('levy', '마을 장정 명부', 'Village Levy', 'person', 'r', 'freeDraft+1'), r('aegis', '성벽의 기도문', 'Litany of the Wall', 'shield-reflect', 'r', 'waveShield+0.12'), r('maul', '사슬 철퇴', 'Chain Maul', 'spiked-mace', 'c', 'stunDur*1.4'), r('censer', '꺼지지 않는 향로', 'Undying Censer', 'candle-flame', 'c', 'fieldDur+2 area+0.1'), r('gravedirt', '무덤의 흙', 'Grave Dirt', 'tombstone', 'c', 'raiseN+1 raiseHp*1.3'), r('phylactery', '성벽의 심장', 'Heart of the Wall', 'anatomical-heart', 'e', 'lastStand+0.35'),
+  r('trophy', '정예의 목', "Champion's Head", 'decapitation', 'c', 'eliteHeal+0.08 boss+0.12'), r('poultice', '전장의 약', 'Field Poultice', 'bubbling-flask', 'c', 'healMul*1.5'), r('inheritance', '유산 상속장', 'Letter of Inheritance', 'paper', 'c', 'mergeGold+3'), r('whitehot', '하얗게 달군 인두', 'White-Hot Iron', 'flame', 'r', 'brandLv+1'), r('bloodline', '전설의 혈통', 'Legendary Bloodline', 'laurel-crown', 'r', 'legendUp+0.12'), r('reliquary', '빈 성유물함', 'Empty Reliquary', 'chest', 'c', 'relicN+1'),
+  r('gildedarrow', '금박 화살촉', 'Gilded Arrowhead', 'heavy-arrow', 'c', 'critGold+0.05 crit+0.04'), r('awl', '갑옷장이의 송곳', "Armourer's Awl", 'war-pick', 'c', 'pen+0.35'), r('axe', '처형인의 숫돌', "Executioner's Whetstone", 'battered-axe', 'r', 'exec+0.07'), r('marrow', '거인의 골수', "Giant's Marrow", 'broken-bone', 'c', 'critDmg+0.5'), r('oldmap', '넓게 그린 지도', 'Broad Campaign Map', 'treasure-map', 'c', 'area+0.25'), r('tome', '반쯤 탄 마도서', 'Half-Burnt Grimoire', 'spell-book', 'c', 'skill+0.25'), r('metronome', '고문실의 추', 'Pendulum', 'pendulum-swing', 'c', 'cdr+0.14'),
+  r('lonely', '독방의 열쇠', 'Solitary Key', 'key', 'r', '', { unit: (s, u) => { if (u.solo) s.atk += 0.55; }, say: ['맞닿은 용병이 없는 용병의 공격력 +55%', 'Mercenaries with nobody adjacent gain +55% attack'] }), r('phalanx', '밀집 대형 교본', 'Phalanx Manual', 'three-friends', 'r', '', { unit: (s, u) => { if (u.near >= 3) { s.atk += 0.3; s.spd += 0.1; } }, say: ['맞닿은 용병이 셋 이상이면 공격력 +30%, 공격 속도 +10%', '+30% attack and +10% speed with three or more adjacent'] }),
+  r('hexmark', '심연의 표식', 'Mark of the Abyss', 'cursed-star', 'e', 'atk+0.45 income+-8'), r('martyr', '순교자의 재', "Martyr's Ash", 'powder', 'e', 'skill+0.4 cdr+0.12'), r('kinblood', '형제의 피', "Brother's Blood", 'drop', 'e', '', { now: 'legend', say: ['다음 계승에서 반드시 전설이 나온다 (별 4 이상)', 'Your next merge at 4 stars or above is guaranteed a legend'] }),
 ];
 export const RELIC: Record<string, RelicDef> = Object.fromEntries(RELICS.map((x) => [x.id, x]));
