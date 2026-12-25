@@ -8,3 +8,4 @@ PY
 }
 for k in 0 1 2 3; do (blender -b --disable-autoexec -P bake_human.py -- "$O" "$(split cast.py $k)"; blender -b --disable-autoexec -P bake_beast.py -- "$O" "$(split beasts.py $k)") > "$O/log$k.txt" 2>&1 & done; wait
 grep -hE "Error|!!" "$O"/log?.txt || true; echo "$(cat "$O"/log?.txt | grep -cE 'BAKED|BEAST') models"
+python3 -I pack.py "$O" ../../public/assets/models && python3 -I settle.py ../../public/assets/models/
