@@ -13,6 +13,6 @@ let t = T0, last = 0; const draw = (now: number): void => {
   for (let i = 0; i < 8; i++) A.push(i === 3 || i === 6 ? 'wall_b' : 'wall_a', { x: (i - 3.5) * 1.3, y: 0, z: -WALL, rot: 0, s: 0.66, clip: 'i_stand', t: 0 });
   cast.forEach((id, i) => { const c = i % 9, row = Math.floor(i / 9); A.push(id, { x: unitX(c), y: 0, z: -row - 0.6, rot: Math.PI, s: HS, clip: 'i_sword', t: t + i * 0.3 }); });
   for (let i = 0; i < 46; i++) { const m = foes[r.int(foes.length)], k = store.get(m), human = !!k.clips['w_walk'], h = k.h; A.push(m, { x: laneX(r.int(17)), y: 0, z: -r.range(WALL + 1.2, SPAWN), rot: r.range(-0.2, 0.2), s: HS, clip: human ? 'w_walk' : 'walk', t: t + i * 0.37 }); void h; }
-  A.push('orcchief', { x: 0.4, y: 0, z: -13.6, rot: 0, s: HS * 1.35, clip: 'walk', t }); for (const f of S.world.fires) S.fx.push(S.atlas.shape('flame'), f.x, f.y + f.s * 0.4, f.z, f.s * 0.75, f.s, { add: 0.7 });
+  A.push('orcchief', { x: 0.4, y: 0, z: -13.6, rot: 0, s: HS * 1.35, clip: 'walk', t }); for (const f of S.world.fires) S.fx.push(S.atlas.shape('fire2'), f.x, f.y + f.s * 0.4, f.z, f.s * 0.75, f.s, { add: 0.7 });
   S.render(); (window as unknown as { ready: number }).ready = ((window as unknown as { ready: number }).ready ?? 0) + 1; requestAnimationFrame(draw);
 }; requestAnimationFrame(draw); (window as unknown as { S: Stage }).S = S;

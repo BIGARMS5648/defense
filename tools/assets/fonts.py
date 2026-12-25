@@ -1,4 +1,4 @@
-"""글꼴을 게임에 필요한 글자만 남겨 파일 셋으로 줄인다. 필요한 것: pip install fonttools brotli
+"""글꼴을 게임에 필요한 글자만 남겨 다섯 파일로 줄인다. 필요한 것: pip install fonttools brotli
 KS X 1001의 한글 2,350자와 소스에 쓰인 모든 글자를 남긴다. 쓰는 법: python3 tools/assets/fonts.py"""
 import glob, os
 from fontTools import subset
@@ -10,5 +10,6 @@ for f in glob.glob(f'{R}/src/**/*.ts', recursive=True) + [f'{R}/index.html', f'{
 def cut(src, out):
     o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['*']; o.name_IDs = ['*']; o.notdef_outline = True
     f = subset.load_font(src, o); s = subset.Subsetter(o); s.populate(unicodes=[ord(c) for c in chars]); s.subset(f); subset.save_font(f, f'{OUT}/{out}', o); print(out, os.path.getsize(f'{OUT}/{out}') // 1024, 'KB')
-B = f'{R}/node_modules/@fontsource/bagel-fat-one/files/bagel-fat-one-'
-cut(f'{B}korean-400-normal.woff2', 'bagel-ko.woff2'); cut(f'{B}latin-400-normal.woff2', 'bagel-latin.woff2'); cut(f'{R}/node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2', 'pretendard.woff2')
+B = f'{R}/node_modules/@fontsource/hahmlet/files/hahmlet-'
+for w in (700, 900): cut(f'{B}korean-{w}-normal.woff2', f'hahmlet-ko-{w}.woff2'); cut(f'{B}latin-{w}-normal.woff2', f'hahmlet-la-{w}.woff2')
+cut(f'{R}/node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2', 'pretendard.woff2')

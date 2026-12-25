@@ -96,7 +96,7 @@ void main(){
   #endif
   c=mix(c,vT.rgb*(.12+dot(c,vec3(.3,.5,.2))*1.5),vT.a);
   vec3 o=shade(c,ro,vM.y,vC.a,n,vW,1.); o+=c*vM.z*5.*(.85+.15*sin(time*3.+vW.y*6.));
-  float nv=1.-max(dot(n,normalize(cameraPosition-vW)),0.); o+=vF.z*vec3(1.6,.75,.25)*nv*nv*1.6; o+=edge*vec3(5.,1.6,.4); o=mix(o,vec3(3.4,3.1,2.7),vF.x); gl_FragColor=vec4(fogged(o,vW),1.); }`;
+  float nv=1.-max(dot(n,normalize(cameraPosition-vW)),0.); vec3 fl=skyCol*1.5+sunCol*.22; fl/=1.+dot(fl,vec3(.8)); o+=vF.w*((c+.012)*fl*(.55+.45*n.y)+rimCol*pow(nv,2.4)*(.3+.7*max(n.y+.2,0.))*.62); o+=vF.z*vec3(1.6,.75,.25)*nv*nv*1.6; o+=edge*vec3(5.,1.6,.4); o=mix(o,vec3(1.7,1.45,1.15),vF.x); gl_FragColor=vec4(fogged(o,vW),1.); }`;
 const SV = /* glsl */ `${PLACE}
 attribute vec4 iFx; varying float vK; void main(){ vec3 p=position, n=normal; place(p,n,iFx.yz); vK=iAnim.w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const SF = 'varying float vK; void main(){ if(vK>.55) discard; gl_FragColor=vec4(1.); }';

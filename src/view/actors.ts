@@ -5,7 +5,7 @@ import { actorMaterials } from './gfx';
 export interface Pose {
   x: number; y: number; z: number; rot: number; s: number; sx?: number; sy?: number; sz?: number;
   clip: string; t: number; loop?: boolean; from?: { clip: string; t: number; k: number };
-  flash?: number; fade?: number; glow?: number; lean?: number; tilt?: number; tint?: [number, number, number, number];
+  flash?: number; fade?: number; glow?: number; lean?: number; tilt?: number; tint?: [number, number, number, number]; /** 어두운 땅 위에서도 윤곽이 읽히도록 더하는 빛 */ lit?: number;
 }
 const F = 20;
 
@@ -35,7 +35,7 @@ class Batch {
     if (p.from && p.from.k < 1) { const g = this.frame(p.from.clip, p.from.t, true); c[i] = g[2] > 0.5 ? g[1] : g[0]; c[i + 1] = f[2] > 0.5 ? f[1] : f[0]; c[i + 2] = p.from.k; }
     c[i + 3] = p.fade ?? 0;
     const t = p.tint; d[i] = t ? t[0] : 1; d[i + 1] = t ? t[1] : 1; d[i + 2] = t ? t[2] : 1; d[i + 3] = t ? t[3] : 0;
-    e[i] = p.glow ?? 0; e[i + 1] = p.lean ?? 0; e[i + 2] = p.tilt ?? 0; e[i + 3] = 0;
+    e[i] = p.glow ?? 0; e[i + 1] = p.lean ?? 0; e[i + 2] = p.tilt ?? 0; e[i + 3] = p.lit ?? 0;
   }
   private frame(clip: string, t: number, loop: boolean): [number, number, number] {
     const m = this.model.clips, c = m[clip] ?? m.idle ?? m.walk; if (!c) return [0, 0, 0];

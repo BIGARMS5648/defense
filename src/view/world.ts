@@ -46,7 +46,7 @@ void main(){
 
 /** 전장의 땅, 성벽 뒤 진지, 비탈과 소품. 지역이나 화면 방향이 바뀔 때만 다시 짓는다. */
 export class World {
-  readonly group = new THREE.Group(); private props: Actors; private gm: THREE.ShaderMaterial; private ground: THREE.Mesh; region = -1; private tall = false; lights: Light[] = []; fires: { x: number; y: number; z: number; s: number; c: RGB }[] = []; look = LOOKS[0]; private r = new Rng(1);
+  readonly group = new THREE.Group(); private props: Actors; private gm: THREE.ShaderMaterial; private ground: THREE.Mesh; region = -1; private tall = false; lights: Light[] = []; fires: { x: number; y: number; z: number; s: number; c: RGB }[] = []; look = LOOKS[0];
   constructor(readonly store: ModelStore) {
     this.props = new Actors(store); const v = (): THREE.IUniform => ({ value: new THREE.Color() });
     this.gm = new THREE.ShaderMaterial({ vertexShader: GVS, fragmentShader: GFS, uniforms: { ...litUniforms(), texA: env.texA, texN: env.texN, lay: { value: new THREE.Vector4() }, tA: v(), tB: v(), tR: v(), tC: v(), lava: v(), wet: { value: 0 }, seed: { value: 1 }, lavaOn: { value: 0 }, wallZ: { value: -WALL } } });
@@ -64,7 +64,7 @@ export class World {
     const pos = this.ground.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < pos.count; i++) pos.setY(i, this.height(pos.getX(i), pos.getZ(i))); pos.needsUpdate = true; this.ground.geometry.computeVertexNormals(); this.build(L, region);
   }
   private build(L: Look, region: number): void {
-    const r = (this.r = new Rng(hash(`field${region}`))), a = this.props, wt = (x: Row): number => x[2]; a.begin(); this.lights = []; this.fires = []; const taken: [number, number, number][] = [];
+    const r = new Rng(hash(`field${region}`)), a = this.props, wt = (x: Row): number => x[2]; a.begin(); this.lights = []; this.fires = []; const taken: [number, number, number][] = [];
     const put = (m: string, x: number, z: number, s: number, rot: number, o: { y?: number; tint?: [number, number, number, number]; jit?: number } = {}): void => { const k = s * (1 + (r.next() - 0.5) * (o.jit ?? 0.35)); a.push(m, { x, y: (o.y ?? this.height(x, z)) - 0.02, z, rot, s: k, clip: 'i_stand', t: 0, tint: o.tint }); };
     const free = (x: number, z: number, d: number): boolean => !taken.some(([px, pz, pd]) => Math.hypot(px - x, pz - z) < d + pd), take = (x: number, z: number, d: number): void => { taken.push([x, z, d]); };
     const fire = (m: string, x: number, z: number, s = 1): void => { put(m, x, z, s, 0, { jit: 0 }); const y = this.height(x, z) + { torch: 1.2, brazier: 0.95, lamp: 1.72, beacon: 1.6 }[m]! * s, fx = m === 'lamp' ? 0.32 * s : 0; this.lights.push({ x: x + fx, y: y + 0.25, z, r: m === 'lamp' ? 4.4 : 5.2, c: L.fireC, flick: true }); if (m !== 'lamp') this.fires.push({ x, y, z, s: m === 'torch' ? 0.34 : 0.55, c: L.fireC }); take(x, z, 0.7); };
